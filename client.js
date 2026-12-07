@@ -36,6 +36,7 @@ window.__ModuleLoader__.load({
       localOnly: '仅支持本机访问（请用 127.0.0.1 / localhost 打开 Harness）',
       noDeepSeekUsage: '今日暂无 DeepSeek 平台用量（MiniMax 等第三方模型不计入）',
       toggleHint: '双击展开 / 收起',
+      deepSeekScope: '仅统计 DeepSeek 平台用量',
       expOffPeakShare: '谷价时段占比',
       expChartScale: '纵向为对数刻度',
       expPeakTime: '峰时',
@@ -71,6 +72,7 @@ window.__ModuleLoader__.load({
       localOnly: 'Local access only (open Harness via 127.0.0.1 / localhost)',
       noDeepSeekUsage: 'No DeepSeek platform usage today (third-party models such as MiniMax are not included)',
       toggleHint: 'Double-click to expand or collapse',
+      deepSeekScope: 'DeepSeek platform usage only',
       expOffPeakShare: 'Off-peak share',
       expChartScale: 'Logarithmic vertical scale',
       expPeakTime: 'Peak',
@@ -1083,7 +1085,7 @@ window.__ModuleLoader__.load({
       const statusText = error !== null
         ? `${errorText(error, t)}${snapshot?.updatedAt ? ` · ${t('lastData')} ${timeLabel(snapshot.updatedAt)}` : ''}`
         : hasData ? null : t('loading')
-      const cardTitle = [statusText, t('toggleHint')].filter(Boolean).join(' · ')
+      const cardTitle = [statusText, t('toggleHint'), t('deepSeekScope')].filter(Boolean).join(' · ')
       const mutedColor = stale ? 'var(--dsw-alias-label-secondary)' : 'var(--dsw-alias-label-primary)'
       const priceColor = peak
         ? 'var(--dsw-alias-state-warn-primary)'
