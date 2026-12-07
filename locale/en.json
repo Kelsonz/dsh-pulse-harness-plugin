@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek Pulse",
+    "description": "Floats a DeepSeek Pulse card over the Harness panel with balance, today's spend/tokens, peak/off-peak countdown, per-model trend, peak/off-peak split, and a 14-day heatmap. Uses the signed-in DSH DeepSeek account; no Pulse desktop app required."
+  }
+}

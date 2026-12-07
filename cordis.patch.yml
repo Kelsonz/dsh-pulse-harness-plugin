@@ -1,0 +1,3 @@
+- insert:
+    - id: deepseek-pulse
+      name: '@local/dsh-pulse'

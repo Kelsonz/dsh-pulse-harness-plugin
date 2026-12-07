@@ -1,0 +1,64 @@
+{
+  "name": "@local/dsh-pulse",
+  "version": "0.2.6",
+  "private": true,
+  "type": "module",
+  "description": "Floating DeepSeek Pulse card for the DeepSeek Harness Web UI: balance, today's spend and tokens, peak/off-peak countdown, per-model token trend, peak/off-peak split, and a 14-day heatmap.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "assets/icon-180.png",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "bundle",
+    "pulse",
+    "usage",
+    "balance"
+  ],
+  "license": "MIT",
+  "author": "Kelsonz",
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node scripts/check.mjs"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kelsonz/dsh-pulse-harness-plugin.git"
+  },
+  "homepage": "https://github.com/Kelsonz/dsh-pulse-harness-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/Kelsonz/dsh-pulse-harness-plugin/issues"
+  }
+}

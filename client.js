@@ -1,0 +1,1438 @@
+/**
+ * Client half of the DeepSeek Pulse bundle.
+ *
+ * Registers one entry in the frame-wide `shell.overlay` slot: a draggable,
+ * double-click-collapsible Pulse card with the wallet balance, today's spend
+ * and tokens, the peak/off-peak countdown, a per-model token trend, a
+ * peak/off-peak split, and a 14-day heatmap. Data comes from the bundle's
+ * Host routes `/dsh-pulse/state` and `/dsh-pulse/history`; the platform token
+ * stays on the Host.
+ */
+window.__ModuleLoader__.load({
+  id: '@local/dsh-pulse',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+
+    const NS = 'dsh-pulse'
+    const STATE_URL = '/dsh-pulse/state'
+    const HISTORY_URL = '/dsh-pulse/history'
+    const HISTORY_REFRESH_MS = 10 * 60 * 1000
+    const REFRESH_MS = 120000
+    const FETCH_TIMEOUT_MS = 20000
+    const CARD_WIDTH = 264
+    const USAGE_URL = 'https://platform.deepseek.com/usage'
+
+    const STORAGE_POS = 'dsh.pulse.compact.position.v1'
+    const STORAGE_COLLAPSED = 'dsh.pulse.compact.collapsed.v2'
+
+    // ---------------------------------------------------------------- locale
+
+    const ZH = {
+      usagePage: '打开平台用量页',
+      expToday: '今日',
+      expToPeak: '距峰价',
+      expToOffPeak: '距谷价',
+      localOnly: '仅支持本机访问（请用 127.0.0.1 / localhost 打开 Harness）',
+      noDeepSeekUsage: '今日暂无 DeepSeek 平台用量（MiniMax 等第三方模型不计入）',
+      toggleHint: '双击展开 / 收起',
+      expOffPeakShare: '谷价时段占比',
+      expChartScale: '纵向为对数刻度',
+      expPeakTime: '峰时',
+      expOffPeakTime: '谷时',
+      expSplitHint: '今日峰时 / 谷时的 tok、成本与有用量时长；时长只统计有 Token 消耗的小时桶',
+      expHeatmapTitle: '近 14 天',
+      expHeatmapHint: '最近 14 天每日 Token 热力图；格内 B/M/K 表示十亿/百万/千，琥珀=峰时、绿色=谷时，悬停查看当天 tok、成本与谷时占比',
+      expNoModels: '暂无模型调用数据',
+      expUpdated: '更新于',
+      relUnder1: '不到1秒',
+      rel5s: '5秒',
+      rel30s: '30秒',
+      rel1min: '1分钟',
+      relMinuteUnit: '分钟',
+      relAgo: '前',
+      lastData: '上次数据',
+      loading: '读取中…',
+      signedOut: '未登录 DeepSeek 账号',
+      unauthorized: '登录已过期，请重新登录',
+      network: '网络不可用',
+      rateLimited: '平台限流，稍后刷新',
+      accountUnavailable: '账号服务不可用',
+      server: '平台暂时不可用',
+      invalidResponse: '平台返回了无法识别的数据',
+      pluginUnavailable: 'Pulse 服务未就绪，稍后自动重试',
+    }
+
+    const EN = {
+      usagePage: 'Open platform usage page',
+      expToday: 'Today',
+      expToPeak: 'To peak',
+      expToOffPeak: 'To off-peak',
+      localOnly: 'Local access only (open Harness via 127.0.0.1 / localhost)',
+      noDeepSeekUsage: 'No DeepSeek platform usage today (third-party models such as MiniMax are not included)',
+      toggleHint: 'Double-click to expand or collapse',
+      expOffPeakShare: 'Off-peak share',
+      expChartScale: 'Logarithmic vertical scale',
+      expPeakTime: 'Peak',
+      expOffPeakTime: 'Off',
+      expSplitHint: 'Peak/off-peak tokens and cost today; duration counts only hourly buckets with token usage',
+      expHeatmapTitle: 'Last 14 days',
+      expHeatmapHint: 'Daily token heatmap for the last 14 days; B/M/K = billion/million/thousand, amber = peak, green = off-peak; hover a tile for its tokens, cost and off-peak share',
+      expNoModels: 'No model calls yet',
+      expUpdated: 'Updated',
+      relUnder1: '<1s',
+      rel5s: '5s',
+      rel30s: '30s',
+      rel1min: '1min',
+      relMinuteUnit: 'min',
+      relAgo: ' ago',
+      lastData: 'last data',
+      loading: 'Loading…',
+      signedOut: 'DeepSeek account not signed in',
+      unauthorized: 'Sign-in expired, sign in again',
+      network: 'Network unavailable',
+      rateLimited: 'Platform is rate limiting, try later',
+      accountUnavailable: 'Account service unavailable',
+      server: 'Platform temporarily unavailable',
+      invalidResponse: 'Platform returned unreadable data',
+      pluginUnavailable: 'Pulse service is not ready yet',
+    }
+
+    const CSS = `
+      .dsh-pulse-card {
+        position: fixed;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        color: var(--dsw-alias-label-primary);
+        font-family: inherit;
+        font-size: var(--dsh-content-font-size, 14px);
+        background: var(--dsw-alias-bg-overlay);
+        background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 82%, transparent);
+        border: .5px solid var(--dsw-alias-border-l1);
+        box-shadow: var(--dsw-elevation-prominent, 0 14px 36px rgba(0, 0, 0, .18));
+        backdrop-filter: var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%));
+        -webkit-backdrop-filter: var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%));
+        user-select: none;
+        cursor: grab;
+        touch-action: none;
+        pointer-events: auto;
+        z-index: 1;
+        transition: border-color .16s ease, box-shadow .16s ease;
+      }
+      .dsh-pulse-card:hover { border-color: var(--dsw-alias-border-l2); }
+      .dsh-pulse-card[data-dragging="true"] { cursor: grabbing; transition: none; }
+      .dsh-pulse-card:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+      .dsh-pulse-whale {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--dsw-alias-label-primary);
+        opacity: .58;
+        cursor: pointer;
+        flex: none;
+      }
+      .dsh-pulse-whale:hover {
+        opacity: 1;
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+      }
+      .dsh-pulse-whale:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .dsh-pulse-card--collapsed {
+        background: var(--dsw-alias-bg-overlay);
+        background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 60%, transparent);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .10);
+        backdrop-filter: blur(12px) saturate(130%);
+        -webkit-backdrop-filter: blur(12px) saturate(130%);
+      }
+    `
+
+    // ---------------------------------------------------------------- pricing
+
+    const TZ_OFFSET_MS = 8 * 60 * 60 * 1000 // Asia/Shanghai has no DST.
+    const BOUNDARIES = [[9, 0], [12, 0], [14, 0], [18, 0]]
+    const HOLIDAYS = new Set([
+      '2026-01-01', '2026-01-02',
+      '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-23',
+      '2026-04-06',
+      '2026-05-01', '2026-05-04', '2026-05-05',
+      '2026-06-19',
+      '2026-09-25',
+      '2026-10-01', '2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07',
+      '2027-01-01',
+      '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12',
+      '2027-04-05',
+      '2027-05-03', '2027-05-04', '2027-05-05',
+      '2027-06-09',
+      '2027-09-15',
+      '2027-10-01', '2027-10-04', '2027-10-05', '2027-10-06', '2027-10-07',
+    ])
+
+    function beijingParts(ms) {
+      const date = new Date(ms + TZ_OFFSET_MS)
+      return {
+        year: date.getUTCFullYear(),
+        month: date.getUTCMonth() + 1,
+        day: date.getUTCDate(),
+        weekday: date.getUTCDay(),
+        hour: date.getUTCHours(),
+        minute: date.getUTCMinutes(),
+      }
+    }
+
+    function dateKey(parts) {
+      return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`
+    }
+
+    function isHoliday(ms) {
+      return HOLIDAYS.has(dateKey(beijingParts(ms)))
+    }
+
+    function isPeak(ms) {
+      const parts = beijingParts(ms)
+      if (parts.weekday === 0 || parts.weekday === 6 || isHoliday(ms)) return false
+      const minutes = parts.hour * 60 + parts.minute
+      return (minutes >= 540 && minutes < 720) || (minutes >= 840 && minutes < 1080)
+    }
+
+    function boundaryMs(year, month, day, hour, minute) {
+      return Date.UTC(year, month - 1, day, hour, minute) - TZ_OFFSET_MS
+    }
+
+    function nextTransition(ms) {
+      const parts = beijingParts(ms)
+      for (let offset = 0; offset <= 16; offset += 1) {
+        const day = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + offset))
+        const year = day.getUTCFullYear()
+        const month = day.getUTCMonth() + 1
+        const date = day.getUTCDate()
+        for (const [hour, minute] of BOUNDARIES) {
+          const candidate = boundaryMs(year, month, date, hour, minute)
+          if (candidate > ms && isPeak(candidate - 1) !== isPeak(candidate)) return candidate
+        }
+      }
+      return ms + 86400000
+    }
+
+    function priceState(ms) {
+      const next = nextTransition(ms)
+      return {
+        peak: isPeak(ms),
+        remaining: Math.max(0, next - ms),
+        next,
+      }
+    }
+
+    function compactRemainingText(remaining) {
+      if (remaining >= 86400000) {
+        const days = Math.floor(remaining / 86400000)
+        const hours = Math.floor((remaining % 86400000) / 3600000)
+        return `${days}d ${hours}h`
+      }
+      if (remaining >= 3600000) return `${Math.floor(remaining / 3600000)}h`
+      if (remaining >= 60000) return `${Math.max(1, Math.floor(remaining / 60000))}min`
+      return `${Math.max(0, Math.floor(remaining / 1000))}s`
+    }
+
+    function relativeTime(ms, now, t) {
+      const seconds = Math.max(0, (now - ms) / 1000)
+      if (seconds < 1) return t('relUnder1')
+      if (seconds < 5) return `${t('rel5s')}${t('relAgo')}`
+      if (seconds < 30) return `${t('rel30s')}${t('relAgo')}`
+      if (seconds < 60) return `${t('rel1min')}${t('relAgo')}`
+      return `${Math.floor(seconds / 60)}${t('relMinuteUnit')}${t('relAgo')}`
+    }
+
+    function preciseCountdown(remaining) {
+      const total = Math.max(0, Math.ceil(remaining / 1000))
+      const days = Math.floor(total / 86400)
+      const hours = String(Math.floor((total % 86400) / 3600)).padStart(2, '0')
+      const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
+      const seconds = String(total % 60).padStart(2, '0')
+      return days > 0 ? `${days}d ${hours}:${minutes}:${seconds}` : `${hours}:${minutes}:${seconds}`
+    }
+
+    // ---------------------------------------------------------------- format
+
+    function formatMoney(value) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+      return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    }
+
+    function formatCompactMoney(value, symbol) {
+      if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+      const abs = Math.abs(value)
+      if (abs < 1000) return `${symbol}${formatMoney(value)}`
+      const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
+      for (let index = 0; index < units.length; index += 1) {
+        const [size, unit] = units[index]
+        if (abs < size) continue
+        let scaled = value / size
+        if (Math.abs(Number(scaled.toFixed(2))) >= 1000 && index > 0) {
+          const [largerSize, largerUnit] = units[index - 1]
+          scaled = value / largerSize
+          return `${symbol}${Number(scaled.toFixed(2))}${largerUnit}`
+        }
+        return `${symbol}${Number(scaled.toFixed(2))}${unit}`
+      }
+      return `${symbol}${formatMoney(value)}`
+    }
+
+    function formatTokens(value) {
+      const tokens = Number(value)
+      if (!Number.isFinite(tokens) || tokens <= 0) return '0'
+      if (tokens >= 1e9) return `${(tokens / 1e9).toFixed(2)}B`
+      if (tokens >= 999_995_000) return `${(tokens / 1e9).toFixed(2)}B`
+      if (tokens >= 1e6) return `${(tokens / 1e6).toFixed(1)}M`
+      if (tokens >= 999_950) return `${(tokens / 1e6).toFixed(1)}M`
+      if (tokens >= 1e3) return `${(tokens / 1e3).toFixed(1)}K`
+      return String(Math.round(tokens))
+    }
+
+    function currencySymbol(currency) {
+      return currency === 'USD' ? '$' : '¥'
+    }
+
+    function timeLabel(ms) {
+      const date = new Date(ms + TZ_OFFSET_MS)
+      const hours = String(date.getUTCHours()).padStart(2, '0')
+      const minutes = String(date.getUTCMinutes()).padStart(2, '0')
+      return `${hours}:${minutes}`
+    }
+
+    function errorText(code, t) {
+      switch (code) {
+        case 'signed-out': return t('signedOut')
+        case 'unauthorized': return t('unauthorized')
+        case 'network': return t('network')
+        case 'rate-limited': return t('rateLimited')
+        case 'account-unavailable': return t('accountUnavailable')
+        case 'invalid-response': return t('invalidResponse')
+        case 'forbidden': return t('localOnly')
+        case 'plugin-unavailable': return t('pluginUnavailable')
+        default: return t('server')
+      }
+    }
+
+    // ---------------------------------------------------------------- storage
+
+    function readStored(key, fallback) {
+      try {
+        const raw = window.localStorage.getItem(key)
+        if (raw === null) return fallback
+        const value = JSON.parse(raw)
+        return value === null ? fallback : value
+      } catch {
+        return fallback
+      }
+    }
+
+    function writeStored(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value))
+      } catch {
+        // A private or quota-limited context keeps the in-memory state only.
+      }
+    }
+
+    // ---------------------------------------------------------------- artwork
+
+    function LeafIcon() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', 'aria-hidden': true },
+        h('path', {
+          d: 'M13 3C8.1 3 4.2 6.2 4.2 11c0 .5.1 1 .2 1.4 1.2-2.7 3.4-4.8 6.4-5.9-2.6 1.5-4.4 3.9-5 6.6.5.2 1 .2 1.5.2 4.8 0 8.1-3.9 8.1-8.6 0-.6-.1-1.2-.2-1.7H13z',
+          fill: 'currentColor',
+        }))
+    }
+
+    function ClockIcon() {
+      return h('svg', { width: 12, height: 12, viewBox: '0 0 16 16', 'aria-hidden': true },
+        h('circle', { cx: 8, cy: 8, r: 5.5, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5 }),
+        h('path', {
+          d: 'M8 4.9V8l2.1 1.2',
+          fill: 'none',
+          stroke: 'currentColor',
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+        }))
+    }
+
+    function smoothPath(points) {
+      if (points.length === 0) return ''
+      if (points.length === 1) return `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}`
+      let path = `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}`
+      for (let index = 0; index < points.length - 1; index += 1) {
+        const p0 = points[index - 1] ?? points[index]
+        const p1 = points[index]
+        const p2 = points[index + 1]
+        const p3 = points[index + 2] ?? p2
+        const c1x = p1.x + (p2.x - p0.x) / 6
+        const c1y = p1.y + (p2.y - p0.y) / 6
+        const c2x = p2.x - (p3.x - p1.x) / 6
+        const c2y = p2.y - (p3.y - p1.y) / 6
+        path += `C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`
+      }
+      return path
+    }
+
+    // ---------------------------------------------------------------- card
+
+    function clamp(value, min, max) {
+      return Math.min(Math.max(value, min), max)
+    }
+
+    function frameTopInset() {
+      try {
+        const root = document.documentElement
+        const raw = window.getComputedStyle(root).getPropertyValue('--dsh-frame-overlay-top')
+        const value = Number.parseFloat(raw)
+        if (Number.isFinite(value) && value > 0) return value
+        // The packaged Desktop app always reports darwin; keep the card out of
+        // the native title-bar drag region even if the CSS variable is missing.
+        return root.getAttribute('data-platform') === 'darwin' ? 68 : 0
+      } catch {
+        return 0
+      }
+    }
+
+    function boundedPosition(left, top, root) {
+      const rect = root.getBoundingClientRect()
+      const minTop = frameTopInset() + 8
+      return {
+        left: clamp(left, 8, Math.max(8, window.innerWidth - rect.width - 8)),
+        top: clamp(top, minTop, Math.max(minTop, window.innerHeight - rect.height - 8)),
+      }
+    }
+
+    // Official DeepSeek mark (FISH_LOGO_PATH / viewBox from the Harness
+    // primitives) for the Platform usage-page button.
+    const FISH_LOGO_PATH = 'M22.9168 1.43018C22.6713 1.31018 22.5658 1.53918 22.4223 1.65519C22.3733 1.69269 22.3318 1.74169 22.2903 1.78669C21.9317 2.1697 21.5127 2.42121 20.9657 2.39121C20.1657 2.34621 19.4827 2.59771 18.8787 3.20973C18.7502 2.45521 18.3236 2.0047 17.6746 1.71569C17.3351 1.56568 16.9916 1.41518 16.7536 1.08867C16.5876 0.856163 16.5421 0.597155 16.4591 0.341647C16.4061 0.187643 16.3536 0.0301382 16.1761 0.00363739C15.9836 -0.0263635 15.9081 0.135141 15.8326 0.270145C15.5306 0.822162 15.4136 1.43018 15.4251 2.0462C15.4516 3.43174 16.0366 4.53527 17.1991 5.3203C17.3311 5.4103 17.3651 5.5003 17.3236 5.63181C17.2441 5.90231 17.1501 6.16482 17.0671 6.43533C17.0141 6.60784 16.9351 6.64584 16.7501 6.57033C16.1121 6.30383 15.5611 5.90931 15.074 5.4328C14.2475 4.63328 13.5 3.75075 12.568 3.05973C12.349 2.89822 12.13 2.74822 11.9034 2.60522C10.9524 1.68169 12.028 0.923165 12.277 0.833162C12.5375 0.739159 12.3675 0.41615 11.5259 0.42015C10.6844 0.42365 9.91439 0.705658 8.93286 1.08117C8.78935 1.13767 8.63835 1.17867 8.48384 1.21267C7.59332 1.04367 6.66829 1.00617 5.70226 1.11517C3.88321 1.31768 2.43016 2.1777 1.36213 3.64575C0.0790928 5.4103 -0.222916 7.41536 0.146595 9.50642C0.535106 11.7105 1.66014 13.535 3.38869 14.9616C5.18125 16.4406 7.24581 17.1657 9.60138 17.0266C11.0319 16.9441 12.6245 16.7526 14.421 15.2321C14.874 15.4576 15.3496 15.5476 16.1381 15.6151C16.7456 15.6716 17.3306 15.5851 17.7836 15.4911C18.4931 15.3411 18.4441 14.6841 18.1876 14.5636C16.1081 13.595 16.5646 13.9891 16.1496 13.67C17.2061 12.42 18.8202 10.1979 19.3182 7.17235C19.3672 6.83834 19.4297 6.36783 19.4222 6.09732C19.4182 5.93231 19.4562 5.86831 19.6447 5.84931C20.1657 5.78931 20.6712 5.64681 21.1357 5.3913C22.4833 4.65528 23.0268 3.44624 23.1548 1.9972C23.1738 1.77569 23.1508 1.54668 22.9168 1.43018ZM11.1749 14.4736C9.15936 12.889 8.18184 12.3675 7.77832 12.39C7.40081 12.4125 7.46881 12.8445 7.55182 13.126C7.63882 13.404 7.75182 13.5955 7.91033 13.8396C8.01983 14.0011 8.09533 14.2411 7.80083 14.4216C7.15181 14.8231 6.02327 14.2866 5.97027 14.2601C4.65673 13.4865 3.5587 12.4655 2.78467 11.069C2.03715 9.72493 1.60314 8.28289 1.53164 6.74384C1.51264 6.37233 1.62214 6.24082 1.99215 6.17332C2.47916 6.08332 2.98118 6.06432 3.46769 6.13582C5.52476 6.43633 7.27581 7.35586 8.74385 8.8129C9.58188 9.64243 10.2159 10.634 10.8689 11.6025C11.5634 12.631 12.3105 13.611 13.262 14.4146C13.598 14.6961 13.866 14.9101 14.1225 15.0681C13.349 15.1546 12.058 15.1731 11.1749 14.4746L11.1749 14.4736ZM12.141 8.25988C12.141 8.09488 12.273 7.96338 12.439 7.96338C12.4765 7.96338 12.5105 7.97088 12.541 7.98188C12.5825 7.99688 12.6205 8.01938 12.6505 8.05338C12.7035 8.10588 12.7335 8.18088 12.7335 8.25988C12.7335 8.42489 12.6015 8.55639 12.4355 8.55639C12.2695 8.55639 12.141 8.42489 12.141 8.25988ZM15.1415 9.79893C14.949 9.87793 14.7565 9.94544 14.5715 9.95294C14.2845 9.96794 13.9715 9.85143 13.8015 9.70893C13.5375 9.48742 13.3485 9.36342 13.2695 8.97691C13.2355 8.8119 13.2545 8.55639 13.2845 8.40989C13.3525 8.09438 13.277 7.89187 13.0545 7.70787C12.8735 7.55786 12.643 7.51636 12.39 7.51636C12.2955 7.51636 12.209 7.47486 12.1445 7.44136C12.039 7.38886 11.9519 7.25735 12.035 7.09585C12.0615 7.04335 12.19 6.91584 12.22 6.89334C12.5635 6.69784 12.9595 6.76184 13.326 6.90834C13.6655 7.04735 13.9225 7.30236 14.292 7.66287C14.6695 8.09838 14.7375 8.21838 14.9525 8.54539C15.1225 8.8009 15.277 9.06341 15.3831 9.36392C15.4471 9.55142 15.3641 9.70493 15.1415 9.79893Z'
+    const FISH_LOGO_VIEWBOX = { width: 23.16, height: 17.04 }
+
+    function WhaleIcon(props) {
+      const size = props.size ?? 16
+      return h('svg', {
+        width: size,
+        height: size * FISH_LOGO_VIEWBOX.height / FISH_LOGO_VIEWBOX.width,
+        viewBox: `0 0 ${FISH_LOGO_VIEWBOX.width} ${FISH_LOGO_VIEWBOX.height}`,
+        fill: 'none',
+        'aria-hidden': true,
+        style: { display: 'block' },
+      }, h('path', { d: FISH_LOGO_PATH, fill: 'currentColor' }))
+    }
+
+    function modelLabel(model) {
+      const name = String(model ?? '').replace(/^deepseek-/, '')
+      if (name === 'flash') return 'Flash'
+      if (name === 'pro' || name === 'v4-pro') return 'V4 Pro'
+      if (name === 'all' || name === '') return 'Tokens'
+      return name.replace(/-/g, ' ').replace(/(^|\s)\S/g, (text) => text.toUpperCase())
+    }
+
+    function modelColor(model, index) {
+      const name = String(model ?? '').toLowerCase()
+      if (name.includes('flash')) return '#2dd4bf'
+      if (name.includes('pro')) return '#818cf8'
+      if (name.includes('reason')) return '#a78bfa'
+      const palette = ['#60a5fa', '#fbbf24', '#f472b6', '#34d399', '#94a3b8']
+      return palette[index % palette.length]
+    }
+
+    function hourPeakFlags(now) {
+      const parts = beijingParts(now)
+      const flags = new Array(24).fill(false)
+      for (let hour = 0; hour < 24; hour += 1) {
+        flags[hour] = isPeak(boundaryMs(parts.year, parts.month, parts.day, hour, 0))
+      }
+      return flags
+    }
+
+    function TokenTrendChart(props) {
+      const series = Array.isArray(props.series) ? props.series : []
+      const hourlyTokens = Array.isArray(props.hourlyTokens) ? props.hourlyTokens : []
+      const peakFlags = props.peakFlags
+      const highlightPeak = props.highlightPeak === true
+      const t = props.t
+      const offPeakShare = props.offPeakShare
+      const width = 252
+      const height = 40
+      const baseline = height - 9
+      const available = baseline - 3
+      const hourWidth = width / 24
+      const zoned = new Date(props.now + TZ_OFFSET_MS)
+      const currentHour = Math.max(0, Math.min(23, zoned.getUTCHours()))
+      const count = Math.max(2, currentHour + 1)
+
+      const aggregate = []
+      for (let hour = 0; hour < count; hour += 1) {
+        aggregate.push(Number(hourlyTokens[hour]) || 0)
+      }
+      const models = series.map((entry, index) => {
+        const raw = Array.isArray(entry.hourlyTokens) ? entry.hourlyTokens : []
+        const values = []
+        for (let hour = 0; hour < count; hour += 1) {
+          values.push(Number(raw[hour]) || 0)
+        }
+        return {
+          model: entry.model,
+          label: modelLabel(entry.model),
+          color: modelColor(entry.model, index),
+          values,
+          total: raw.reduce((sum, value) => sum + (Number(value) || 0), 0),
+        }
+      }).filter(model => model.total > 0)
+
+      // A logarithmic shared scale keeps a small model visible next to a huge
+      // one; the legend still carries the real token totals.
+      const globalMax = Math.max(1, ...aggregate, ...models.flatMap(model => model.values))
+      const logMax = Math.log1p(globalMax)
+      const yFor = (value) => baseline - (Math.log1p(Math.max(0, value)) / logMax) * available
+
+      const aggregatePoints = aggregate.map((value, hour) => ({ x: hour * hourWidth, y: yFor(value) }))
+      const aggregateLine = smoothPath(aggregatePoints)
+      const lastX = aggregatePoints[aggregatePoints.length - 1].x
+      const area = `${aggregateLine}L${lastX},${baseline}L0,${baseline}Z`
+
+      models.forEach((model) => {
+        model.points = model.values.map((value, hour) => ({ x: hour * hourWidth, y: yFor(value) }))
+        model.line = smoothPath(model.points)
+        let lastIndex = 0
+        for (let hour = 0; hour < model.values.length; hour += 1) {
+          if (model.values[hour] > 0) lastIndex = hour
+        }
+        model.lastPoint = model.points[lastIndex]
+      })
+
+      const bands = []
+      for (let hour = 0; hour < 24; hour += 1) {
+        const kind = peakFlags[hour] ? 'peak' : 'off-peak'
+        const last = bands[bands.length - 1]
+        if (last !== undefined && last.kind === kind) last.to = hour + 1
+        else bands.push({ kind, from: hour, to: hour + 1 })
+      }
+
+      return h('div', {
+        style: { marginTop: 7 },
+        title: t('expChartScale'),
+      },
+      h('svg', {
+        width: '100%',
+        height,
+        viewBox: `0 0 ${width} ${height}`,
+        preserveAspectRatio: 'none',
+        'aria-hidden': true,
+        style: { display: 'block', overflow: 'visible' },
+      },
+      h('defs', null,
+        h('pattern', {
+          id: 'dsh-pulse-token-dots',
+          width: 4,
+          height: 4,
+          patternUnits: 'userSpaceOnUse',
+        },
+        h('circle', {
+          cx: 2,
+          cy: 2,
+          r: 0.6,
+          fill: '#818cf8',
+          opacity: 0.24,
+        }))),
+      h('path', { d: area, fill: 'url(#dsh-pulse-token-dots)' }),
+      models.map((model) => h('g', { key: model.model },
+        h('path', {
+          d: model.line,
+          fill: 'none',
+          style: { stroke: model.color },
+          strokeWidth: 1.5,
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          opacity: 0.95,
+        }),
+        h('circle', {
+          cx: model.lastPoint.x,
+          cy: model.lastPoint.y,
+          r: 3.4,
+          fill: model.color,
+          opacity: 0.16,
+        }),
+        h('circle', {
+          cx: model.lastPoint.x,
+          cy: model.lastPoint.y,
+          r: 1.7,
+          fill: model.color,
+        }))),
+      bands.map((band, index) => {
+        const active = (band.kind === 'peak') === highlightPeak
+        return h('rect', {
+          key: `band-${index}`,
+          x: band.from * hourWidth + 0.3,
+          y: height - 5,
+          width: Math.max(0.5, (band.to - band.from) * hourWidth - 0.6),
+          height: 3,
+          rx: 1.5,
+          style: {
+            fill: band.kind === 'peak'
+              ? 'var(--dsw-alias-state-warn-primary)'
+              : 'var(--dsw-alias-state-success-primary)',
+          },
+          opacity: active ? 0.5 : 0.16,
+        })
+      })),
+      h('div', {
+        style: {
+          display: 'flex',
+          justifyContent: 'space-between',
+          marginTop: 2,
+          fontSize: '0.6em',
+          color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))',
+          opacity: 0.8,
+        },
+      }, ['00', '06', '12', '18', '24'].map((label) => h('span', { key: label }, label))),
+      h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginTop: 5,
+        },
+      },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: 9, minWidth: 0, flexWrap: 'wrap' } },
+        models.length > 0
+          ? models.map((model) => h('span', {
+            key: model.model,
+            style: {
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: '0.68em',
+              color: 'var(--dsw-alias-label-secondary)',
+              whiteSpace: 'nowrap',
+            },
+          },
+          h('span', {
+            style: {
+              width: 5,
+              height: 5,
+              borderRadius: 1.5,
+              background: model.color,
+              flex: 'none',
+            },
+          }),
+          h('span', null, model.label),
+          h('span', {
+            style: {
+              color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))',
+              opacity: 0.8,
+            },
+          }, formatTokens(model.total))))
+          : h('span', {
+            style: { fontSize: '0.68em', color: 'var(--dsw-alias-label-secondary)' },
+          }, t('expNoModels'))),
+      h('span', {
+        style: {
+          fontSize: '0.68em',
+          color: 'var(--dsw-alias-label-secondary)',
+          whiteSpace: 'nowrap',
+          flex: 'none',
+        },
+      }, `${t('expOffPeakShare')} ${offPeakShare}`)))
+    }
+
+    function UsageHeatmap(props) {
+      const days = Array.isArray(props.days) ? props.days : []
+      const t = props.t
+      const symbol = props.symbol
+      const [active, setActive] = React.useState(() => days.length - 1)
+      const rows = React.useMemo(() => days.map((day) => {
+        const parts = String(day.dayKey).split('-').map(Number)
+        const year = parts[0] || 1970
+        const month = parts[1] || 1
+        const date = parts[2] || 1
+        const hourly = Array.isArray(day.hourlyTokens) ? day.hourlyTokens : []
+        let peak = 0
+        let total = 0
+        for (let hour = 0; hour < 24; hour += 1) {
+          const value = Number(hourly[hour]) || 0
+          total += value
+          if (isPeak(boundaryMs(year, month, date, hour, 0))) peak += value
+        }
+        const tokens = Number(day.tokens) || total
+        const unit = tokens >= 1_000_000_000 ? 'B' : tokens >= 1_000_000 ? 'M' : tokens > 0 ? 'K' : null
+        return {
+          day,
+          tokens,
+          unit,
+          share: total > 0 ? peak / total : 0,
+          label: `${String(month).padStart(2, '0')}/${String(date).padStart(2, '0')}`,
+          dayLabel: String(date),
+        }
+      }), [days])
+      React.useEffect(() => {
+        setActive((value) => Math.min(value, Math.max(0, rows.length - 1)))
+      }, [rows.length])
+      const max = React.useMemo(
+        () => Math.max(1, ...rows.map(row => row.tokens)),
+        [rows],
+      )
+      const logMax = Math.log1p(max)
+      const totalTokens = rows.reduce((sum, row) => sum + row.tokens, 0)
+      const totalCost = rows.reduce((sum, row) => sum + (Number(row.day.cost) || 0), 0)
+      const activeRow = rows[Math.max(0, Math.min(active, rows.length - 1))] ?? null
+
+      return h('div', { style: { marginTop: 8 }, title: t('expHeatmapHint') },
+        h('div', {
+          style: {
+            display: 'flex',
+            alignItems: 'baseline',
+            justifyContent: 'space-between',
+            gap: 6,
+          },
+        },
+        h('span', {
+          style: { fontSize: '0.68em', fontWeight: 600, color: 'var(--dsw-alias-label-secondary)' },
+        }, t('expHeatmapTitle')),
+        h('span', {
+          style: {
+            fontSize: '0.62em',
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+          },
+        },
+        h('span', {
+          style: { color: 'var(--dsw-alias-brand-primary)', fontWeight: 600 },
+        }, `${symbol}${formatMoney(totalCost)}`),
+        h('span', {
+          style: { color: 'var(--dsw-alias-label-secondary)' },
+        }, ' · '),
+        h('span', {
+          style: { color: 'var(--dsw-alias-label-secondary)' },
+        }, `${formatTokens(totalTokens)} tok`))),
+        h('div', {
+          style: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(14, 1fr)',
+            gap: 2,
+            marginTop: 4,
+          },
+        },
+        rows.map((row, index) => {
+          const ratio = Math.max(0, Math.min(1, row.share))
+          const sharePercent = Math.round(ratio * 100)
+          const alpha = row.tokens > 0
+            ? Math.round((0.16 + 0.7 * (Math.log1p(row.tokens) / logMax)) * 100)
+            : 6
+          const background = row.tokens > 0
+            ? `linear-gradient(90deg, color-mix(in srgb, var(--dsw-alias-state-warn-primary) ${alpha}%, transparent) 0%, color-mix(in srgb, var(--dsw-alias-state-warn-primary) ${alpha}%, transparent) ${sharePercent}%, color-mix(in srgb, var(--dsw-alias-state-success-primary) ${alpha}%, transparent) ${sharePercent}%, color-mix(in srgb, var(--dsw-alias-state-success-primary) ${alpha}%, transparent) 100%)`
+            : `color-mix(in srgb, var(--dsw-alias-label-primary) ${alpha}%, transparent)`
+          return h('div', {
+            key: row.day.dayKey,
+            onMouseEnter: () => setActive(index),
+            style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 },
+          },
+          h('div', {
+            style: {
+              width: '100%',
+              height: 16,
+              borderRadius: 3,
+              background,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: index === active ? '0 0 0 1px var(--dsw-alias-brand-primary)' : 'none',
+            },
+          }, row.unit
+            ? h('span', {
+              style: {
+                fontSize: '0.42em',
+                fontWeight: 600,
+                color: 'var(--dsw-alias-label-primary)',
+                opacity: 0.85,
+                lineHeight: 1,
+              },
+            }, row.unit)
+            : null),
+          h('span', {
+            style: {
+              fontSize: '0.42em',
+              color: index === rows.length - 1
+                ? 'var(--dsw-alias-brand-primary)'
+                : 'var(--dsw-alias-label-secondary)',
+              opacity: 0.8,
+              fontVariantNumeric: 'tabular-nums',
+            },
+          }, row.dayLabel))
+        })),
+        activeRow
+          ? h('div', {
+            style: {
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: 6,
+              marginTop: 4,
+              fontSize: '0.62em',
+              color: 'var(--dsw-alias-label-secondary)',
+            },
+          },
+          h('span', {
+            style: { fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+          }, activeRow.label),
+          h('span', {
+            style: { color: 'var(--dsw-alias-brand-primary)', fontVariantNumeric: 'tabular-nums' },
+          }, `${symbol}${formatMoney(activeRow.day.cost ?? 0)}`),
+          h('span', { style: { fontVariantNumeric: 'tabular-nums' } },
+            `${formatTokens(activeRow.tokens)} tok`),
+          h('span', { style: { flex: 1 } }),
+          h('span', {
+            style: {
+              color: 'var(--dsw-alias-state-success-primary)',
+              fontWeight: 600,
+              whiteSpace: 'nowrap',
+            },
+          }, `${t('expOffPeakTime')} ${Math.round((1 - activeRow.share) * 100)}%`))
+          : null)
+    }
+
+    function PulseCard(props) {
+      const t = props.t
+      const [snapshot, setSnapshot] = React.useState(null)
+      const [history, setHistory] = React.useState(null)
+      const historyFetchedAt = React.useRef(0)
+      const [error, setError] = React.useState(null)
+      const [now, setNow] = React.useState(() => Date.now())
+      const [collapsed, setCollapsed] = React.useState(() => readStored(STORAGE_COLLAPSED, true) === true)
+      const [position, setPosition] = React.useState(() => {
+        const stored = readStored(STORAGE_POS, null)
+        if (stored === null || typeof stored !== 'object') return null
+        if (typeof stored.left !== 'number' || typeof stored.top !== 'number') return null
+        const minTop = frameTopInset() + 8
+        return { left: stored.left, top: Math.max(stored.top, minTop) }
+      })
+      const rootRef = React.useRef(null)
+      const positionRef = React.useRef(position)
+      const dragRef = React.useRef(null)
+      const lastTapRef = React.useRef(null)
+      const [dragging, setDragging] = React.useState(false)
+
+      React.useEffect(() => { positionRef.current = position }, [position])
+
+      React.useEffect(() => {
+        let alive = true
+        const load = async () => {
+          try {
+            const response = await fetch(STATE_URL, {
+              cache: 'no-store',
+              signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            })
+            if (!alive) return
+            if (!response.ok) {
+              setError('plugin-unavailable')
+              return
+            }
+            const contentType = response.headers.get('content-type') ?? ''
+            if (!contentType.includes('application/json')) {
+              setError('plugin-unavailable')
+              return
+            }
+            const body = await response.json()
+            if (!alive) return
+            if (body !== null && body.ok === true && body.data) {
+              setSnapshot(body.data)
+              setError(null)
+            } else {
+              setError(body?.error?.code ?? 'server')
+              if (body?.stale) setSnapshot(body.stale)
+            }
+          } catch {
+            if (alive) setError('network')
+          }
+        }
+        load()
+        const timer = window.setInterval(load, REFRESH_MS)
+        const onVisible = () => {
+          if (document.visibilityState === 'visible') load()
+        }
+        document.addEventListener('visibilitychange', onVisible)
+        return () => {
+          alive = false
+          window.clearInterval(timer)
+          document.removeEventListener('visibilitychange', onVisible)
+        }
+      }, [])
+
+      React.useEffect(() => {
+        if (collapsed) return undefined
+        let alive = true
+        const loadHistory = async () => {
+          try {
+            const response = await fetch(HISTORY_URL, {
+              cache: 'no-store',
+              signal: AbortSignal.timeout(45000),
+            })
+            const body = await response.json()
+            if (!alive) return
+            if (body !== null && body.ok === true && Array.isArray(body.days)) {
+              setHistory(body.days)
+              historyFetchedAt.current = Date.now()
+            }
+          } catch {
+            if (alive) historyFetchedAt.current = Date.now()
+          }
+        }
+        if (history === null || Date.now() - historyFetchedAt.current >= HISTORY_REFRESH_MS) {
+          loadHistory()
+        }
+        const timer = window.setInterval(loadHistory, HISTORY_REFRESH_MS)
+        return () => {
+          alive = false
+          window.clearInterval(timer)
+        }
+      }, [collapsed])
+
+      React.useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000)
+        return () => window.clearInterval(timer)
+      }, [])
+
+      // Keep a persisted card on screen after a window or monitor change.
+      React.useEffect(() => {
+        const root = rootRef.current
+        if (root === null || positionRef.current === null) return
+        const current = positionRef.current
+        const next = boundedPosition(current.left, current.top, root)
+        if (next.left !== current.left || next.top !== current.top) {
+          positionRef.current = next
+          setPosition(next)
+          writeStored(STORAGE_POS, next)
+        }
+      }, [collapsed, error])
+
+      React.useEffect(() => {
+        const onResize = () => {
+          const root = rootRef.current
+          const current = positionRef.current
+          if (root === null || current === null) return
+          const next = boundedPosition(current.left, current.top, root)
+          if (next.left !== current.left || next.top !== current.top) {
+            positionRef.current = next
+            setPosition(next)
+          }
+        }
+        window.addEventListener('resize', onResize)
+        return () => window.removeEventListener('resize', onResize)
+      }, [])
+
+      const toggleCollapsed = React.useCallback(() => {
+        setCollapsed((value) => {
+          const next = !value
+          writeStored(STORAGE_COLLAPSED, next)
+          return next
+        })
+      }, [])
+
+      const openUsagePage = React.useCallback(() => {
+        const url = snapshot?.usageUrl ?? USAGE_URL
+        window.open(url, '_blank', 'noopener,noreferrer')
+      }, [snapshot])
+
+      const onPointerDown = React.useCallback((event) => {
+        if (event.button !== 0) return
+        if (event.target instanceof Element
+          && event.target.closest('button, a, [data-no-drag]') !== null) return
+        const root = rootRef.current
+        if (root === null) return
+        const now = Date.now()
+        const lastTap = lastTapRef.current
+        if (lastTap !== null
+          && now - lastTap.time < 350
+          && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 6) {
+          lastTapRef.current = null
+          toggleCollapsed()
+          return
+        }
+        lastTapRef.current = { time: now, x: event.clientX, y: event.clientY }
+        const rect = root.getBoundingClientRect()
+        dragRef.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          left: rect.left,
+          top: rect.top,
+          moved: false,
+        }
+        try {
+          root.setPointerCapture(event.pointerId)
+        } catch {
+          // Some engines refuse capture for a vanishing pointer; dragging still
+          // works through the pointer events that do arrive.
+        }
+        event.preventDefault()
+      }, [toggleCollapsed])
+
+      const onPointerMove = React.useCallback((event) => {
+        const drag = dragRef.current
+        if (drag === null || drag.pointerId !== event.pointerId) return
+        const dx = event.clientX - drag.startX
+        const dy = event.clientY - drag.startY
+        if (!drag.moved && Math.hypot(dx, dy) < 3) return
+        if (!drag.moved) {
+          drag.moved = true
+          setDragging(true)
+        }
+        const root = rootRef.current
+        if (root === null) return
+        const next = boundedPosition(drag.left + dx, drag.top + dy, root)
+        positionRef.current = next
+        setPosition(next)
+      }, [])
+
+      const finishDrag = React.useCallback(() => {
+        const drag = dragRef.current
+        if (drag === null) return
+        dragRef.current = null
+        setDragging(false)
+        if (drag.moved) writeStored(STORAGE_POS, positionRef.current)
+      }, [])
+
+      const onKeyDown = React.useCallback((event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        toggleCollapsed()
+      }, [toggleCollapsed])
+
+      const state = priceState(now)
+      const peak = state.peak
+      const symbol = currencySymbol(snapshot?.currency)
+      const hasData = snapshot !== null
+      const stale = hasData && error !== null
+      const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
+      const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
+      const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
+      const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
+      const noDeepSeekUsage = hasData
+        && (Number(snapshot.today?.tokens) || 0) === 0
+        && (Number(snapshot.today?.cost) || 0) === 0
+      const peakFlags = hourPeakFlags(now)
+      const modelSeries = hasData
+        ? (Array.isArray(snapshot.hourlyModels) && snapshot.hourlyModels.length > 0
+          ? snapshot.hourlyModels
+          : [{ model: 'all', hourlyTokens: snapshot.hourlyTokens ?? [] }])
+        : []
+      let chartTotal = 0
+      let chartPeakTotal = 0
+      for (const entry of modelSeries) {
+        const values = Array.isArray(entry.hourlyTokens) ? entry.hourlyTokens : []
+        for (let hour = 0; hour < 24; hour += 1) {
+          const value = Number(values[hour]) || 0
+          chartTotal += value
+          if (peakFlags[hour]) chartPeakTotal += value
+        }
+      }
+      const offPeakShareText = chartTotal > 0
+        ? `${Math.round(((chartTotal - chartPeakTotal) / chartTotal) * 100)}%`
+        : '—'
+
+      const hourlyTokenValues = hasData ? (snapshot.hourlyTokens ?? []) : []
+      const hourlyCostValues = hasData && Array.isArray(snapshot.hourlyCosts) ? snapshot.hourlyCosts : []
+      let splitPeakTokens = 0
+      let splitOffTokens = 0
+      let splitPeakCost = 0
+      let splitOffCost = 0
+      for (let hour = 0; hour < 24; hour += 1) {
+        const tokens = Number(hourlyTokenValues[hour]) || 0
+        const cost = Number(hourlyCostValues[hour]) || 0
+        if (peakFlags[hour]) {
+          splitPeakTokens += tokens
+          splitPeakCost += cost
+        } else {
+          splitOffTokens += tokens
+          splitOffCost += cost
+        }
+      }
+      const splitTotalTokens = splitPeakTokens + splitOffTokens
+      const splitTotalCost = splitPeakCost + splitOffCost
+      const splitPeakShare = splitTotalTokens > 0 ? splitPeakTokens / splitTotalTokens : 0
+      // Only count the hourly buckets that actually consumed tokens, so the
+      // peak/off-peak durations describe usage time rather than wall-clock time.
+      let peakDurationMs = 0
+      let offDurationMs = 0
+      for (let hour = 0; hour < 24; hour += 1) {
+        const tokens = Number(hourlyTokenValues[hour]) || 0
+        if (tokens <= 0) continue
+        if (peakFlags[hour]) peakDurationMs += 3600000
+        else offDurationMs += 3600000
+      }
+      const durationText = (ms) => {
+        const totalMinutes = Math.max(0, Math.round(ms / 60000))
+        const hours = Math.floor(totalMinutes / 60)
+        const minutes = totalMinutes % 60
+        if (hours > 0) return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`
+        return `${minutes}m`
+      }
+      const fullCountdown = preciseCountdown(state.remaining)
+      const compactTime = compactRemainingText(state.remaining)
+      const periodLabel = peak ? 'PEAK' : 'OFF-PEAK'
+      const updatedRelative = hasData && snapshot?.updatedAt ? relativeTime(snapshot.updatedAt, now, t) : null
+      const statusText = error !== null
+        ? `${errorText(error, t)}${snapshot?.updatedAt ? ` · ${t('lastData')} ${timeLabel(snapshot.updatedAt)}` : ''}`
+        : hasData ? null : t('loading')
+      const cardTitle = [statusText, t('toggleHint')].filter(Boolean).join(' · ')
+      const mutedColor = stale ? 'var(--dsw-alias-label-secondary)' : 'var(--dsw-alias-label-primary)'
+      const priceColor = peak
+        ? 'var(--dsw-alias-state-warn-primary)'
+        : 'var(--dsw-alias-state-success-primary)'
+      const metricLabel = {
+        fontWeight: 600,
+        letterSpacing: '0.06em',
+        color: 'var(--dsw-alias-label-secondary)',
+        whiteSpace: 'nowrap',
+      }
+
+      const rootStyle = {
+        left: position ? position.left : undefined,
+        top: position ? position.top : 'calc(var(--dsh-frame-overlay-top, 68px) + 8px)',
+        right: position ? undefined : 16,
+        width: CARD_WIDTH,
+        padding: '10px 12px 10px',
+        borderRadius: 'var(--dsw-radius-xl, 18px)',
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: 0,
+      }
+
+      const warningMark = error !== null
+        ? h('span', {
+          style: { color: 'var(--dsw-alias-state-warn-primary)', fontSize: '0.86em', fontWeight: 700, flex: 'none' },
+          'aria-hidden': true,
+        }, '!')
+        : null
+
+      const usageButton = h('button', {
+        type: 'button',
+        className: 'dsh-pulse-whale',
+        'data-no-drag': true,
+        onClick: openUsagePage,
+        title: t('usagePage'),
+        'aria-label': t('usagePage'),
+      }, h(WhaleIcon, { size: 14 }))
+
+      const periodBadge = h('span', {
+        style: {
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 3,
+          color: priceColor,
+          fontSize: '0.78em',
+          fontWeight: 600,
+          whiteSpace: 'nowrap',
+          flex: 'none',
+          flexShrink: 0,
+          marginLeft: 'auto',
+        },
+        title: `${periodLabel} · ${compactTime}`,
+        'aria-label': `${periodLabel} ${compactTime}`,
+      },
+      peak ? h(ClockIcon) : h(LeafIcon),
+      h('span', null, periodLabel),
+      h('span', {
+        style: {
+          marginLeft: 2,
+          fontVariantNumeric: 'tabular-nums',
+          color: priceColor,
+          opacity: 0.85,
+          fontWeight: 600,
+        },
+      }, compactTime))
+
+      const topRow = h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          rowGap: 2,
+          flexWrap: 'wrap',
+          minWidth: 0,
+        },
+      },
+        warningMark,
+        h('span', {
+          style: {
+            fontSize: '1.45em',
+            fontWeight: 650,
+            letterSpacing: -0.4,
+            lineHeight: 1.15,
+            fontVariantNumeric: 'tabular-nums',
+            color: mutedColor,
+            whiteSpace: 'nowrap',
+            userSelect: 'text',
+            flex: '0 0 auto',
+          },
+          title: hasData ? `${symbol}${balanceValue}` : '—',
+        }, balanceText),
+        h('span', { style: { flex: 1 } }),
+        periodBadge)
+
+      const todayRow = (label) => h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: 4,
+          marginTop: 2,
+          fontSize: '0.7em',
+          color: 'var(--dsw-alias-label-secondary)',
+          whiteSpace: 'nowrap',
+        },
+      },
+      h('span', {
+        style: { ...metricLabel, display: 'inline-block', width: '3.1em' },
+      }, label),
+      h('span', {
+        style: {
+          fontWeight: 600,
+          color: stale
+            ? 'var(--dsw-alias-label-secondary)'
+            : 'var(--dsw-alias-brand-primary)',
+          fontVariantNumeric: 'tabular-nums',
+          userSelect: 'text',
+        },
+      }, hasData ? `${symbol}${costValue}` : '—'),
+      h('span', { style: { opacity: 0.6 } }, '·'),
+      h('span', {
+        style: {
+          fontWeight: 600,
+          color: mutedColor,
+          fontVariantNumeric: 'tabular-nums',
+          userSelect: 'text',
+        },
+      }, tokensValue),
+      h('span', null, 'tok'))
+
+      const splitRow = (label, color, tokens, cost, durationMs) => h('div', {
+        style: {
+          display: 'grid',
+          gridTemplateColumns: '4px 2.2em 1fr 4.8em 4.6em 1.5em 3.5em',
+          columnGap: '0.35em',
+          alignItems: 'center',
+          fontSize: '0.64em',
+          lineHeight: 1.5,
+        },
+      },
+      h('span', {
+        style: { width: 4, height: 4, borderRadius: 2, background: color },
+      }),
+      h('span', { style: { color, fontWeight: 600, whiteSpace: 'nowrap' } }, label),
+      h('span'),
+      h('span', {
+        style: {
+          textAlign: 'right',
+          fontWeight: 600,
+          fontVariantNumeric: 'tabular-nums',
+          color: 'var(--dsw-alias-brand-primary)',
+          whiteSpace: 'nowrap',
+        },
+      }, `${symbol}${formatMoney(cost)}`),
+      h('span', {
+        style: {
+          textAlign: 'right',
+          fontWeight: 600,
+          fontVariantNumeric: 'tabular-nums',
+          color: 'var(--dsw-alias-label-primary)',
+        },
+      }, formatTokens(tokens)),
+      h('span', { style: { color: 'var(--dsw-alias-label-secondary)' } }, 'tok'),
+      h('span', {
+        style: {
+          textAlign: 'right',
+          color: 'var(--dsw-alias-label-secondary)',
+          fontVariantNumeric: 'tabular-nums',
+          whiteSpace: 'nowrap',
+        },
+      }, durationText(durationMs)))
+
+      const splitBlock = (splitTotalTokens > 0 || splitTotalCost > 0)
+        ? h('div', {
+          title: t('expSplitHint'),
+          style: {
+            marginTop: 8,
+            padding: '6px 8px',
+            borderRadius: 9,
+            background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent)',
+            border: '0.5px solid var(--dsw-alias-border-l1)',
+          },
+        },
+        splitRow(t('expPeakTime'), 'var(--dsw-alias-state-warn-primary)', splitPeakTokens, splitPeakCost, peakDurationMs),
+        splitRow(t('expOffPeakTime'), 'var(--dsw-alias-state-success-primary)', splitOffTokens, splitOffCost, offDurationMs),
+        h('div', {
+          style: {
+            height: 2.5,
+            marginTop: 3,
+            borderRadius: 2,
+            overflow: 'hidden',
+            background: 'color-mix(in srgb, var(--dsw-alias-state-success-primary) 30%, transparent)',
+          },
+        },
+        h('div', {
+          style: {
+            height: '100%',
+            width: `${Math.round(splitPeakShare * 100)}%`,
+            borderRadius: 2,
+            background: 'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 72%, transparent)',
+          },
+        })))
+        : null
+
+      const rootEvents = {
+        onPointerDown,
+        onPointerMove,
+        onPointerUp: finishDrag,
+        onPointerCancel: finishDrag,
+        onLostPointerCapture: finishDrag,
+        onKeyDown,
+        onDragStart: (event) => event.preventDefault(),
+      }
+
+      if (collapsed) {
+        return h('div', {
+          ref: rootRef,
+          className: 'dsh-pulse-card dsh-pulse-card--collapsed',
+          style: rootStyle,
+          role: 'region',
+          'aria-label': 'Pulse',
+          title: cardTitle,
+          tabIndex: 0,
+          'data-dragging': dragging ? 'true' : 'false',
+          ...rootEvents,
+        },
+        topRow,
+        todayRow(t('expToday')))
+      }
+
+      const nextPeak = !peak
+      const nextAccent = nextPeak
+        ? 'var(--dsw-alias-state-warn-primary)'
+        : 'var(--dsw-alias-state-success-primary)'
+      return h('div', {
+        ref: rootRef,
+        className: 'dsh-pulse-card',
+        style: rootStyle,
+        role: 'region',
+        'aria-label': 'Pulse',
+        title: cardTitle,
+        tabIndex: 0,
+        'data-dragging': dragging ? 'true' : 'false',
+        ...rootEvents,
+      },
+      topRow,
+      todayRow(t('expToday')),
+      h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          marginTop: 8,
+          fontSize: '0.79em',
+          fontWeight: 600,
+          color: nextAccent,
+          whiteSpace: 'nowrap',
+        },
+      },
+      nextPeak ? h(ClockIcon) : h(LeafIcon),
+      h('span', null, t(nextPeak ? 'expToPeak' : 'expToOffPeak')),
+      h('span', {
+        style: {
+          marginLeft: 2,
+          fontVariantNumeric: 'tabular-nums',
+          fontWeight: 650,
+          color: 'var(--dsw-alias-label-primary)',
+        },
+      }, fullCountdown)),
+      noDeepSeekUsage
+        ? h('div', {
+          role: 'status',
+          style: {
+            marginTop: 6,
+            fontSize: '0.66em',
+            color: 'var(--dsw-alias-label-secondary)',
+            lineHeight: 1.45,
+          },
+        }, t('noDeepSeekUsage'))
+        : null,
+      h(TokenTrendChart, {
+        series: modelSeries,
+        hourlyTokens: hasData ? (snapshot.hourlyTokens ?? []) : [],
+        peakFlags,
+        now,
+        offPeakShare: offPeakShareText,
+        highlightPeak: peak,
+        t,
+      }),
+      splitBlock,
+      history !== null && history.length > 0
+        ? h(UsageHeatmap, { days: history, t, symbol })
+        : null,
+      h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginTop: 6,
+        },
+      },
+      h('span', {
+        style: {
+          fontSize: '0.66em',
+          color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))',
+          opacity: 0.8,
+          whiteSpace: 'nowrap',
+        },
+      }, updatedRelative !== null ? `${t('expUpdated')} ${updatedRelative}` : t('loading')),
+      usageButton),
+      error !== null
+        ? h('div', {
+          role: 'status',
+          'aria-live': 'polite',
+          style: {
+            marginTop: 2,
+            fontSize: '0.66em',
+            color: 'var(--dsw-alias-state-warn-primary)',
+            opacity: 0.9,
+          },
+        }, errorText(error, t))
+        : null)
+    }
+
+    // ---------------------------------------------------------------- plugin
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        ctx.effect(() => {
+          const style = document.createElement('style')
+          style.dataset.plugin = 'dsh-pulse'
+          style.textContent = CSS
+          document.head.appendChild(style)
+          return () => style.remove()
+        }, 'dsh-pulse: styles')
+
+        ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-pulse: dictionaries')
+        const t = ctx.locale.bind(NS)
+
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'dsh-pulse.compact',
+          order: 5,
+          locale: NS,
+          inject: () => ({ t }),
+        }, PulseCard))
+      },
+    }
+  },
+})

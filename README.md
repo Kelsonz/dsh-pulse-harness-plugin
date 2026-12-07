@@ -1,1 +1,252 @@
-# dsh-pulse-harness-plugin
+# DeepSeek Pulse · Harness 浮卡
+
+把 DeepSeek 账号的余额、今日用量和峰谷信息做成一张悬浮卡片，常驻在 **DeepSeek Harness** 的 Web 面板上。
+
+数据来自 Harness 已登录的 DeepSeek 账号，**不依赖 Pulse 原生应用**，不需要单独填写 API Key。
+
+> 这是一个非官方社区插件，与 DeepSeek 官方无关。DeepSeek 名称和鲸鱼标志归 DeepSeek 所有。
+
+[功能](#功能) · [安装](#安装) · [使用](#使用) · [隐私与安全](#隐私与安全) · [工作原理](#工作原理) · [开发](#开发) · [常见问题](#常见问题)
+
+---
+
+## 功能
+
+### 缩略态（默认）
+
+- **余额**：大额自动用 `K / M / B` 缩写，悬停可看精确金额。
+- **当前时段**：`PEAK` / `OFF-PEAK` 徽标 + 距下一时段的剩余时间。
+  - `> 1 天`：`2d 15h`
+  - `> 1 小时`：`15h`
+  - `< 1 小时`：`42min`
+  - `< 1 分钟`：`35s`
+- **今日指标**：金额在前、Token 在后（单位 `tok`）。
+- 双击卡片展开 / 收起；拖动移动位置；位置和折叠状态保存在浏览器。
+
+### 展开态
+
+- 精确倒计时：`距谷价 02:13:45` / `距峰价 01:02:03`。
+- **按模型分线的柔线趋势图**：横轴固定为当天 `00–24`，共用对数纵轴，每个模型一条同色柔线；底部是总量点状填充，横轴上方约 `3px` 的低带表示峰 / 谷区间；右侧显示谷价时段 Token 占比。
+- **今日峰时 / 谷时拆分**：成本、`tok` 用量、有用量时长（只统计有 Token 消耗的小时桶），以及峰 / 谷占比条。
+- **近 14 天热力图**：14 个日格，格内 `B / M / K` 表示当日 Token 单位；颜色按峰 / 谷 Token 占比渐变，深浅表示用量；顶部显示 14 天总成本与总 Token；悬停查看当天明细。
+- 相对更新时间与官方用量页入口（鲸鱼按钮）。
+
+### 峰谷规则
+
+- 按北京时间（`Asia/Shanghai`）计算：周一至周五 `09:00–12:00`、`14:00–18:00` 为峰价，其余时间为谷价。
+- 周末和法定节假日按谷价处理；插件内置 2026–2027 年节假日表。
+- 表外的年份需要更新 [client.js](./client.js) 中的 `HOLIDAYS`。
+
+---
+
+## 环境要求
+
+- **DeepSeek Harness** Desktop 或 Web，`0.2.x`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
+- DSH 已登录 DeepSeek 账号，并且能访问 `platform.deepseek.com`。
+- **不需要** Pulse 原生应用，也不需要 `npm install`；插件是纯 JavaScript，无原生依赖。
+
+> Windows / Linux 理论上可用，但尚未在实机验证；欢迎提交兼容性反馈。
+
+---
+
+## 安装
+
+1. 克隆仓库：
+
+   ```sh
+   git clone https://github.com/Kelsonz/dsh-pulse-harness-plugin.git
+   ```
+
+2. 打开 DeepSeek Harness → 左下角 **设置** → **插件** → **添加插件（本地目录）**。
+3. 选择克隆下来的仓库根目录（包含 `package.json` 的那一层）。
+4. 在插件列表中启用 **DeepSeek Pulse**。
+5. 刷新 Harness 页面（macOS `⌘R`，其他平台 `F5`）。
+
+浮卡默认出现在窗口右上角。
+
+> 这是一个 DSH 本地 bundle，不通过 npm 分发；`package.json` 中的 `@local/dsh-pulse` 名称仅供本地安装使用。`private: true` 用于防止误发布到 npm。
+
+### 升级
+
+```sh
+git pull
+```
+
+然后在 DSH 插件页停用再启用 **DeepSeek Pulse**，并刷新页面。`package.json` 版本变化后建议重载一次 Host 半边。
+
+### 卸载
+
+插件页停用或移除 **DeepSeek Pulse** 即可移除浮卡，不影响 DSH 登录状态。
+
+---
+
+## 使用
+
+- **双击卡片**：缩略 / 展开切换；卡片聚焦时也可按 `Enter` / `Space`。
+- **拖动卡片**：按住拖动，位置自动保存；窗口缩放或换显示器后会自动回到可见区域。
+- **鲸鱼按钮**：打开 DeepSeek 平台用量页。
+- 数据每 `120 秒`刷新一次；失败时保留上次成功数据，并在展开态底部显示错误和上次数据时间。
+- 近 14 天热力图只在展开时请求，Host 侧缓存 `10 分钟`。
+
+---
+
+## 隐私与安全
+
+- **令牌只存在 Host 进程内存**：Host 半边通过 `ctx.deepseekAccount.getPlatformSession()` 取得 DSH 已登录账号的平台授权，仅用于向 `platform.deepseek.com` 发起账单请求；不落盘、不进入页面、不发送到其他地址。
+- **浏览器只收到聚合数字**：余额、Token、成本在 Host 聚合后再返回页面，页面拿不到令牌。
+- **只接受 loopback 请求**：插件注册的本地路由只允许 Host 头为 `127.0.0.1` / `localhost` / `[::1]` 的只读 `GET` / `HEAD`；非 loopback 返回 `403`，其他方法返回 `405`。因此 DSH 需要以 `127.0.0.1` 或 `localhost` 打开；通过局域网 IP / 自定义域名访问时浮卡会提示仅支持本机访问。
+- **数据范围**：显示的是当前 DSH 登录的 DeepSeek 账号的平台账单，包含该账号下所有 API Key 的用量，不只是 DSH 自身。
+- **只统计 DeepSeek 平台**：通过 DSH 配置的 MiniMax、其他第三方 provider 或自定义模型不会经过 DeepSeek 平台账单，因此不会出现在 Token / 成本 / 趋势图 / 热力图里。插件不会因此报错；余额和 DeepSeek 账号自身的用量仍会正常显示。
+- **不依赖 Pulse 原生应用**：不读取 Pulse 的文件，不调用 Pulse 进程。
+- **无遥测**：插件不会向第三方上报数据。
+
+### 上游接口
+
+| 接口 | 用途 |
+| --- | --- |
+| `/api/v0/users/get_user_summary` | 余额 |
+| `/api/v0/usage/by_api_key/amount` | 今日 / 按模型 / 按小时的 Token |
+| `/api/v0/usage/by_api_key/cost` | 今日 / 按天的成本 |
+
+> 这些是 `platform.deepseek.com` 的 Web 接口，不是公开 API，可能随平台更新而变化。
+
+---
+
+## 工作原理
+
+```text
+dsh-pulse-harness-plugin/
+├── package.json         # DSH bundle 清单（dsh.bundle / dsh.client）
+├── cordis.patch.yml     # 向 profile 插入 deepseek-pulse 行
+├── index.js             # Host 半边：只读路由 + 平台请求 + 缓存
+├── client.js            # Web 半边：shell.overlay 浮卡
+├── locale/
+│   ├── zh.json          # 插件详情文案（中文）
+│   └── en.json          # 插件详情文案（英文）
+├── icon.svg             # DSH 插件图标（透明背景，由 Plugin Manager 画外框）
+├── assets/icon-180.png  # 插件市场用的 180×180 位图图标
+├── .github/workflows/   # CI：node --check + 本地校验
+├── scripts/check.mjs    # 校验 manifest / locale key / 仓库文件
+├── SECURITY.md          # 安全披露说明
+├── README.md
+├── CHANGELOG.md
+├── LICENSE
+└── .gitignore
+```
+
+### 数据流
+
+```text
+DeepSeek 账号
+   │  DSH getPlatformSession()
+   ▼
+Host (index.js)
+   ├── GET /dsh-pulse/state    → 余额 / 今日 / 按小时 / 按模型
+   └── GET /dsh-pulse/history  → 近 14 天逐日 Token 与成本
+   │  仅 loopback，只读，JSON
+   ▼
+Client (client.js)
+   └── shell.overlay 浮卡
+```
+
+- Host 侧对今日快照缓存 `60s`（失败 `10s`），对 14 天历史缓存 `10 分钟`。
+- 历史数据由 14 个逐日 `amount` 请求 + 1 个区间 `cost` 请求组成，并发执行。
+- 所有本地路由都不返回令牌，响应带 `cache-control: no-store`。
+
+---
+
+## 开发
+
+无需构建步骤：
+
+```sh
+node --check index.js
+node --check client.js
+```
+
+或：
+
+```sh
+npm run check
+```
+
+- 修改 `client.js` 后刷新 Harness 页面即可（客户端加载器会重新读取模块）。
+- 修改 `index.js` 后需要在 DSH 插件页停用 / 启用插件，或重启 Harness，让 Host 半边重新加载。
+- 常用常量：`CARD_WIDTH`（264px）、`REFRESH_MS`（120s）、`HISTORY_DAYS`（14）、`HOLIDAYS`（2026–2027）。
+- 本地自测接口：
+
+  ```sh
+  curl -s http://127.0.0.1:<DSH_PORT>/dsh-pulse/state
+  curl -s http://127.0.0.1:<DSH_PORT>/dsh-pulse/history
+  ```
+
+  端口以当前 Harness 实例为准。
+
+---
+
+## 已知限制
+
+- 只在 macOS + DSH Desktop 上做过人工验证；Windows / Linux 尚未验证。
+- 本地路由只接受 loopback Host；通过局域网 IP / 自定义域名打开 Harness 时浮卡不可用。
+- 近 14 天历史中某一天请求失败时，该天可能暂显示为空；等待下一次刷新即可。
+- 上游是平台 Web 接口，不是公开 API，接口变更可能导致插件失效。
+- 节假日表只覆盖 2026–2027；跨年后需要更新。
+- 数据是账号级汇总，无法区分 DSH 与其他客户端的用量。
+- 只统计 DeepSeek 平台账号的用量；MiniMax 等第三方模型不经过该账单，不会显示（今日无 DeepSeek 用量时展开态会给出说明）。
+- 展开态的热力图请求频率受平台限流影响；如遇限流，稍后刷新即可。
+- 插件没有设置界面；卡片宽度、刷新间隔、节假日表等通过代码常量调整。
+
+---
+
+## 常见问题
+
+**看不到浮卡？**
+
+1. 确认插件已启用；
+2. 刷新 Harness 页面；
+3. 确认 DSH 版本为 `0.2.x`；
+4. 打开开发者工具查看是否有客户端加载错误。
+
+**显示「未登录 DeepSeek 账号 / 登录已过期」？**
+
+在 DSH 账号设置中重新登录 DeepSeek 账号，然后刷新页面。
+
+**显示「Pulse 服务未就绪」？**
+
+在插件页停用再启用 **DeepSeek Pulse**，让 Host 半边重新加载；仍不行则重启 Harness。
+
+**峰谷时间不对？**
+
+峰谷固定按北京时间计算，与系统时区无关。先检查日期是否在 2026–2027 内置节假日表范围内；跨年或调休变化需要更新 `HOLIDAYS`。
+
+**显示「仅支持本机访问」？**
+
+请用 `127.0.0.1` / `localhost` 打开 Harness；插件拒绝非 loopback 的请求。
+
+**余额为什么显示成 `K / M / B`？**
+
+余额达到 1,000 后自动缩写，避免挤占峰谷徽标；鼠标悬停余额可看完整金额。
+
+**我用 MiniMax / 其他第三方模型，插件会显示它们的用量吗？**
+
+不会。插件只读 DeepSeek 平台账号的账单，第三方 provider 的调用不经过这个账单；卡片的余额和 DeepSeek 账号用量仍正常显示。如果今天没有 DeepSeek 用量，展开态会出现「今日暂无 DeepSeek 平台用量」的提示。
+
+---
+
+## English quick start
+
+A floating DeepSeek Pulse card for the **DeepSeek Harness** Web panel: wallet balance, today's spend and tokens, peak/off-peak countdown, per-model token trend, peak/off-peak split, and a 14-day heatmap.
+
+- Requires DeepSeek Harness `0.2.x` with a signed-in DeepSeek account and access to `platform.deepseek.com`.
+- No Pulse desktop app, native code, or npm dependencies.
+- Install: clone the repo, then **DSH → Settings → Plugins → Add plugin (local directory)**, select the repo root (the folder containing `package.json`), enable **DeepSeek Pulse**, and refresh the page.
+- Data is read by the Host half through `getPlatformSession()` and stays local; the login token never reaches the page. The local routes are loopback-only read-only `GET`s.
+- Tested on macOS with DSH Desktop `0.2.2-rc.5`; Windows/Linux are untested.
+
+---
+
+## License
+
+[MIT](./LICENSE)
+
+DeepSeek and the whale mark are trademarks of DeepSeek. This project is unofficial and is not affiliated with or endorsed by DeepSeek. The whale path used by the usage-page button is taken from Harness UI primitives and is used only as an entry point to the official usage page.
