@@ -66,7 +66,8 @@ export function apply(ctx) {
         return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
       }
       try {
-        return json(await stateFor(ctx), 200)
+        const force = new URL(request.url).searchParams.get('refresh') === '1'
+        return json(await stateFor(ctx, force), 200)
       } catch {
         return json({ ok: false, error: { code: 'server' }, stale: staleData() }, 200)
       }
@@ -85,7 +86,8 @@ export function apply(ctx) {
         return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
       }
       try {
-        return json(await historyFor(ctx), 200)
+        const force = new URL(request.url).searchParams.get('refresh') === '1'
+        return json(await historyFor(ctx, force), 200)
       } catch {
         return json({ ok: false, error: { code: 'server' }, days: [] }, 200)
       }
@@ -127,9 +129,9 @@ function invalidate() {
   historyInflight = null
 }
 
-async function stateFor(ctx) {
+async function stateFor(ctx, force = false) {
   const now = Date.now()
-  if (cachedPayload !== null && now - cachedAt < cachedTtl) return cachedPayload
+  if (!force && cachedPayload !== null && now - cachedAt < cachedTtl) return cachedPayload
   if (inflight !== null) return inflight
   const generation = cacheGeneration
   inflight = build(ctx)
@@ -195,9 +197,9 @@ function failure(code) {
   }
 }
 
-async function historyFor(ctx) {
+async function historyFor(ctx, force = false) {
   const now = Date.now()
-  if (historyPayload !== null && now - historyAt < HISTORY_CACHE_MS) return historyPayload
+  if (!force && historyPayload !== null && now - historyAt < HISTORY_CACHE_MS) return historyPayload
   if (historyInflight !== null) return historyInflight
   const generation = cacheGeneration
   historyInflight = buildHistory(ctx)
