@@ -20,7 +20,10 @@
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "screenshots.json",
+    "assets/screenshot-compact.png",
+    "assets/screenshot-expanded.png"
   ],
   "dsh": {
     "bundle": {

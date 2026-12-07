@@ -39,6 +39,14 @@
 
 ---
 
+## 截图
+
+截图使用演示数据，不包含真实余额或用量。
+
+| 缩略态 | 展开态 |
+| --- | --- |
+| <img src="assets/screenshot-compact.png" width="240" alt="缩略态"> | <img src="assets/screenshot-expanded.png" width="240" alt="展开态"> |
+
 ## 环境要求
 
 - **DeepSeek Harness** Desktop 或 Web，`0.2.x`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
@@ -125,6 +133,8 @@ dsh-pulse-harness-plugin/
 │   └── en.json          # 插件详情文案（英文）
 ├── icon.svg             # DSH 插件图标（透明背景，由 Plugin Manager 画外框）
 ├── assets/icon-180.png  # 插件市场用的 180×180 位图图标
+├── assets/screenshot-*.png # README / 市场截图（演示数据）
+├── screenshots.json     # awesome / dsh-market 截图列表
 ├── .github/workflows/   # CI：node --check + 本地校验
 ├── scripts/check.mjs    # 校验 manifest / locale key / 仓库文件
 ├── SECURITY.md          # 安全披露说明
