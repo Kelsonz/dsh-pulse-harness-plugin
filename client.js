@@ -172,6 +172,39 @@ window.__ModuleLoader__.load({
       .dsh-pulse-refresh:disabled { opacity: .35; cursor: default; }
       .dsh-pulse-refresh[data-spinning="true"] svg { animation: dsh-pulse-spin .9s linear infinite; }
       @keyframes dsh-pulse-spin { to { transform: rotate(360deg); } }
+      .dsh-pulse-coin {
+        position: absolute;
+        left: 34px;
+        top: 32px;
+        width: 20px;
+        height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 241, 180, .85);
+        background: radial-gradient(circle at 35% 28%, #fff7d6 0%, #f6cf62 38%, #d99a1c 72%, #9b6508 100%);
+        box-shadow: 0 0 14px rgba(246, 207, 98, .55), inset 0 0 5px rgba(255, 255, 255, .7);
+        color: #5a3b00;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 1;
+        z-index: 4;
+        pointer-events: none;
+        animation: dsh-pulse-coin-fly 2.1s cubic-bezier(.2, .7, .3, 1) forwards;
+      }
+      .dsh-pulse-balance-bump { animation: dsh-pulse-balance-glow 1.2s ease-out; }
+      @keyframes dsh-pulse-coin-fly {
+        0% { opacity: 0; transform: perspective(160px) translateY(4px) rotateY(0deg) scale(.55); }
+        12% { opacity: 1; transform: perspective(160px) translateY(-4px) rotateY(80deg) scale(1); }
+        55% { opacity: 1; transform: perspective(160px) translateY(-22px) rotateY(400deg) scale(1); }
+        100% { opacity: 0; transform: perspective(160px) translateY(-34px) rotateY(720deg) scale(.9); }
+      }
+      @keyframes dsh-pulse-balance-glow {
+        0% { text-shadow: none; }
+        22% { text-shadow: 0 0 12px rgba(246, 207, 98, .6); }
+        100% { text-shadow: none; }
+      }
       .dsh-pulse-card--collapsed {
         background: var(--dsw-alias-bg-overlay);
         background: color-mix(in srgb, var(--dsw-alias-bg-overlay) 60%, transparent);
@@ -184,6 +217,7 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------- pricing
 
     const TZ_OFFSET_MS = 8 * 60 * 60 * 1000 // Asia/Shanghai has no DST.
+
 
 
     const BOUNDARIES = [[9, 0], [12, 0], [14, 0], [18, 0]]
@@ -870,9 +904,21 @@ window.__ModuleLoader__.load({
       const lastTapRef = React.useRef(null)
       const refreshRef = React.useRef({ state: null, history: null })
       const [refreshing, setRefreshing] = React.useState(false)
+      const [balanceBump, setBalanceBump] = React.useState(0)
+      const lastBalanceRef = React.useRef(null)
       const [dragging, setDragging] = React.useState(false)
 
       React.useEffect(() => { positionRef.current = position }, [position])
+
+        React.useEffect(() => {
+        const current = snapshot?.balance
+        if (typeof current !== 'number' || !Number.isFinite(current)) return
+        const previous = lastBalanceRef.current
+        lastBalanceRef.current = current
+        if (previous !== null && current > previous + 0.005) {
+          setBalanceBump((value) => value + 1)
+        }
+      }, [snapshot?.balance])
 
       React.useEffect(() => {
         let alive = true
@@ -1249,6 +1295,8 @@ window.__ModuleLoader__.load({
       },
         warningMark,
         h('span', {
+          key: balanceBump,
+          className: balanceBump > 0 ? 'dsh-pulse-balance-bump' : undefined,
           style: {
             fontSize: balanceFontSize,
             fontWeight: 650,
@@ -1264,6 +1312,14 @@ window.__ModuleLoader__.load({
         }, balanceText),
         h('span', { style: { flex: 1 } }),
         periodBadge)
+
+      const coinElement = balanceBump > 0
+        ? h('span', {
+          key: balanceBump,
+          className: 'dsh-pulse-coin',
+          'aria-hidden': true,
+        }, symbol)
+        : null
 
       const todayRow = (label) => h('div', {
         style: {
@@ -1397,7 +1453,8 @@ window.__ModuleLoader__.load({
           ...rootEvents,
         },
         topRow,
-        todayRow(t('expToday')))
+        todayRow(t('expToday')),
+        coinElement)
       }
 
       const nextPeak = !peak
@@ -1494,7 +1551,8 @@ window.__ModuleLoader__.load({
             opacity: 0.9,
           },
         }, errorText(error, t))
-        : null)
+        : null,
+      coinElement)
     }
 
     // ---------------------------------------------------------------- plugin
