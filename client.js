@@ -157,6 +157,7 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------- pricing
 
     const TZ_OFFSET_MS = 8 * 60 * 60 * 1000 // Asia/Shanghai has no DST.
+
     const BOUNDARIES = [[9, 0], [12, 0], [14, 0], [18, 0]]
     const HOLIDAYS = new Set([
       '2026-01-01', '2026-01-02',
@@ -267,11 +268,10 @@ window.__ModuleLoader__.load({
     }
 
     function compactMoneyText(scaled) {
-      const two = scaled.toFixed(2)
-      const four = scaled.toFixed(4)
-      if (four.endsWith('00')) return two
-      if (four.endsWith('0')) return four.slice(0, -1)
-      return four
+      const precise = scaled.toPrecision(4)
+      const decimalPart = precise.includes('.') ? precise.split('.')[1] : ''
+      if (decimalPart.length > 2) return Number(scaled.toFixed(2)).toFixed(2)
+      return precise
     }
 
     function formatCompactMoney(value, symbol) {
