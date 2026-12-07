@@ -4,6 +4,8 @@
 
 数据来自 Harness 已登录的 DeepSeek 账号，**不依赖 Pulse 原生应用**，不需要单独填写 API Key。
 
+> **相关项目**：DeepSeek Pulse 原生 macOS 应用 —— [Kelsonz/deepseek-pulse](https://github.com/Kelsonz/deepseek-pulse)。本插件运行在 Harness Web UI 中，两者独立维护、可独立使用。
+
 > 这是一个非官方社区插件，与 DeepSeek 官方无关。DeepSeek 名称和鲸鱼标志归 DeepSeek 所有。
 
 [功能](#功能) · [安装](#安装) · [使用](#使用) · [隐私与安全](#隐私与安全) · [工作原理](#工作原理) · [开发](#开发) · [常见问题](#常见问题)
@@ -255,6 +257,8 @@ npm run check
 ## English quick start
 
 A floating DeepSeek Pulse card for the **DeepSeek Harness** Web panel: wallet balance, today's spend and tokens, peak/off-peak countdown, per-model token trend, peak/off-peak split, and a 14-day heatmap.
+
+> **Companion app**: [DeepSeek Pulse for macOS](https://github.com/Kelsonz/deepseek-pulse) — the native desktop widget. This plugin runs in the Harness Web UI and does not require the app.
 
 - Requires DeepSeek Harness `0.2.x` with a signed-in DeepSeek account and access to `platform.deepseek.com`.
 - No Pulse desktop app, native code, or npm dependencies.
