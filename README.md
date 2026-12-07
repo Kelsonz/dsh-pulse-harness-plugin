@@ -47,6 +47,10 @@
 | --- | --- |
 | <img src="assets/screenshot-compact.png" width="240" alt="缩略态"> | <img src="assets/screenshot-expanded.png" width="240" alt="展开态"> |
 
+近 14 天热力图（`B / M / K` 单位）：
+
+<img src="assets/screenshot-heatmap.png" width="420" alt="近 14 天 B/M/K 热力图">
+
 ## 环境要求
 
 - **DeepSeek Harness** Desktop 或 Web，`0.2.x`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
