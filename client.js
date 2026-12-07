@@ -266,6 +266,14 @@ window.__ModuleLoader__.load({
       return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     }
 
+    function compactMoneyText(scaled) {
+      const two = scaled.toFixed(2)
+      const four = scaled.toFixed(4)
+      if (four.endsWith('00')) return two
+      if (four.endsWith('0')) return four.slice(0, -1)
+      return four
+    }
+
     function formatCompactMoney(value, symbol) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
       const abs = Math.abs(value)
@@ -278,9 +286,9 @@ window.__ModuleLoader__.load({
         if (Math.abs(Number(scaled.toFixed(2))) >= 1000 && index > 0) {
           const [largerSize, largerUnit] = units[index - 1]
           scaled = value / largerSize
-          return `${symbol}${Number(scaled.toFixed(2))}${largerUnit}`
+          return `${symbol}${compactMoneyText(scaled)}${largerUnit}`
         }
-        return `${symbol}${Number(scaled.toFixed(2))}${unit}`
+        return `${symbol}${compactMoneyText(scaled)}${unit}`
       }
       return `${symbol}${formatMoney(value)}`
     }
@@ -1016,6 +1024,9 @@ window.__ModuleLoader__.load({
       const stale = hasData && error !== null
       const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
+      const balanceFontSize = balanceText.length > 10 ? '1.18em'
+        : balanceText.length > 8 ? '1.3em'
+          : '1.45em'
       const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
       const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
       const noDeepSeekUsage = hasData
@@ -1166,7 +1177,7 @@ window.__ModuleLoader__.load({
         warningMark,
         h('span', {
           style: {
-            fontSize: '1.45em',
+            fontSize: balanceFontSize,
             fontWeight: 650,
             letterSpacing: -0.4,
             lineHeight: 1.15,
