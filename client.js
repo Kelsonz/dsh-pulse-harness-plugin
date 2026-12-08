@@ -1156,6 +1156,7 @@ window.__ModuleLoader__.load({
           if (peakFlags[hour]) chartPeakTotal += value
         }
       }
+      const hasChartData = hasData && chartTotal > 0
       const offPeakShareText = chartTotal > 0
         ? `${Math.round(((chartTotal - chartPeakTotal) / chartTotal) * 100)}%`
         : '—'
@@ -1507,15 +1508,17 @@ window.__ModuleLoader__.load({
           },
         }, t('noDeepSeekUsage'))
         : null,
-      h(TokenTrendChart, {
-        series: modelSeries,
-        hourlyTokens: hasData ? (snapshot.hourlyTokens ?? []) : [],
-        peakFlags,
-        now,
-        offPeakShare: offPeakShareText,
-        highlightPeak: peak,
-        t,
-      }),
+      hasChartData
+        ? h(TokenTrendChart, {
+          series: modelSeries,
+          hourlyTokens: snapshot.hourlyTokens ?? [],
+          peakFlags,
+          now,
+          offPeakShare: offPeakShareText,
+          highlightPeak: peak,
+          t,
+        })
+        : null,
       splitBlock,
       history !== null && history.length > 0
         ? h(UsageHeatmap, { days: history, t, symbol })
