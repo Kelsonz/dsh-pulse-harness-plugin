@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 — 2026-12-09
+
+### Security
+
+- HTTP 路由接入 DSH `connection.requestRejection()` 准入校验，不再仅依赖 Host 头。
+- `engines.dsh` 限定为 `>=0.2.2-rc.5`，确保运行环境提供 Connection 服务。
+
 ## 0.3.2 — 2026-12-08
 
 ### Changed

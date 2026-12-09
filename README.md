@@ -60,7 +60,7 @@
 
 ## 环境要求
 
-- **DeepSeek Harness** Desktop 或 Web，`0.2.x`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
+- **DeepSeek Harness** Desktop 或 Web，`>=0.2.2-rc.5`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
 - DSH 已登录 DeepSeek 账号，并且能访问 `platform.deepseek.com`。
 - **不需要** Pulse 原生应用，也不需要 `npm install`；插件是纯 JavaScript，无原生依赖。
 
@@ -113,7 +113,7 @@ git pull
 
 - **令牌只存在 Host 进程内存**：Host 半边通过 `ctx.deepseekAccount.getPlatformSession()` 取得 DSH 已登录账号的平台授权，仅用于向 `platform.deepseek.com` 发起账单请求；不落盘、不进入页面、不发送到其他地址。
 - **浏览器只收到聚合数字**：余额、Token、成本在 Host 聚合后再返回页面，页面拿不到令牌。
-- **只接受 loopback 请求**：插件注册的本地路由只允许 Host 头为 `127.0.0.1` / `localhost` / `[::1]` 的只读 `GET` / `HEAD`；非 loopback 返回 `403`，其他方法返回 `405`。因此 DSH 需要以 `127.0.0.1` 或 `localhost` 打开；通过局域网 IP / 自定义域名访问时浮卡会提示仅支持本机访问。
+- **DSH 准入校验**：本地路由在 Host 头检查之外，接入 `ctx.connection.requestRejection()`，由 DSH 校验 Host/Origin 和浏览器会话；未通过时返回 `401` / `403`，非只读方法返回 `405`。因此仍只支持通过 `127.0.0.1` / `localhost` 打开的 DSH 页面。
 - **数据范围**：显示的是当前 DSH 登录的 DeepSeek 账号的平台账单，包含该账号下所有 API Key 的用量，不只是 DSH 自身。
 - **只统计 DeepSeek 平台**：通过 DSH 配置的 MiniMax、其他第三方 provider 或自定义模型不会经过 DeepSeek 平台账单，因此不会出现在 Token / 成本 / 趋势图 / 热力图里。插件不会因此报错；余额和 DeepSeek 账号自身的用量仍会正常显示。
 - **不依赖 Pulse 原生应用**：不读取 Pulse 的文件，不调用 Pulse 进程。

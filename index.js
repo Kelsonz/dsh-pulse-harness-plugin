@@ -9,7 +9,7 @@
  */
 
 export const name = 'deepseek-pulse'
-export const inject = ['webServer']
+export const inject = ['webServer', 'connection']
 
 // The platform API expects the official web client version header.
 const PLATFORM_CLIENT_VERSION = '1.0.0'
@@ -58,8 +58,9 @@ export function apply(ctx) {
     kind: 'exact',
     path: ROUTE_PATH,
     resource: async (request) => {
-      if (!isAdmitted(request)) {
-        return json({ ok: false, error: { code: 'forbidden' } }, 403)
+      const rejection = rejectionFor(ctx, request)
+      if (rejection !== undefined) {
+        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
       }
       const method = (request.method || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
@@ -78,8 +79,9 @@ export function apply(ctx) {
     kind: 'exact',
     path: HISTORY_ROUTE_PATH,
     resource: async (request) => {
-      if (!isAdmitted(request)) {
-        return json({ ok: false, error: { code: 'forbidden' } }, 403)
+      const rejection = rejectionFor(ctx, request)
+      if (rejection !== undefined) {
+        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
       }
       const method = (request.method || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
@@ -93,6 +95,13 @@ export function apply(ctx) {
       }
     },
   }), 'deepseek-pulse: 14-day history route')
+}
+
+function rejectionFor(ctx, request) {
+  // DSH's Connection service applies the Host/Origin fence and browser auth.
+  const rejection = ctx.connection?.requestRejection?.(request)
+  if (rejection !== undefined) return rejection
+  return isAdmitted(request) ? undefined : 403
 }
 
 function isAdmitted(request) {

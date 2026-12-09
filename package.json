@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pulse",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
   "description": "Floating DeepSeek Pulse card for the DeepSeek Harness Web UI: balance, today's spend and tokens, peak/off-peak countdown, per-model token trend, peak/off-peak split, and a 14-day heatmap.",
@@ -56,7 +56,7 @@
     "check": "node --check index.js && node --check client.js && node scripts/check.mjs"
   },
   "engines": {
-    "dsh": ">=0.2.2-rc.1"
+    "dsh": ">=0.2.2-rc.5"
   },
   "repository": {
     "type": "git",
