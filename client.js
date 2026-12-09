@@ -1140,6 +1140,29 @@ window.__ModuleLoader__.load({
       const noDeepSeekUsage = hasData
         && (Number(snapshot.today?.tokens) || 0) === 0
         && (Number(snapshot.today?.cost) || 0) === 0
+      const nowParts = beijingParts(now)
+      const todayKey = `${nowParts.year}-${String(nowParts.month).padStart(2, '0')}-${String(nowParts.day).padStart(2, '0')}`
+      const heatmapDays = history === null
+        ? null
+        : (() => {
+          const next = history.map((day) => (day.dayKey === todayKey
+            ? {
+              ...day,
+              tokens: Number(snapshot.today?.tokens) || 0,
+              cost: Number(snapshot.today?.cost) || 0,
+              hourlyTokens: Array.isArray(snapshot.hourlyTokens) ? snapshot.hourlyTokens : [],
+            }
+            : day))
+          if (hasData && !next.some((day) => day.dayKey === todayKey)) {
+            next.push({
+              dayKey: todayKey,
+              tokens: Number(snapshot.today?.tokens) || 0,
+              cost: Number(snapshot.today?.cost) || 0,
+              hourlyTokens: Array.isArray(snapshot.hourlyTokens) ? snapshot.hourlyTokens : [],
+            })
+          }
+          return next
+        })()
       const peakFlags = hourPeakFlags(now)
       const modelSeries = hasData
         ? (Array.isArray(snapshot.hourlyModels) && snapshot.hourlyModels.length > 0
@@ -1520,8 +1543,8 @@ window.__ModuleLoader__.load({
         })
         : null,
       splitBlock,
-      history !== null && history.length > 0
-        ? h(UsageHeatmap, { days: history, t, symbol })
+      heatmapDays !== null && heatmapDays.length > 0
+        ? h(UsageHeatmap, { days: heatmapDays, t, symbol })
         : null,
       h('div', {
         style: {
