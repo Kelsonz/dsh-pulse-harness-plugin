@@ -1327,7 +1327,7 @@ window.__ModuleLoader__.load({
             letterSpacing: -0.4,
             lineHeight: 1.15,
             fontVariantNumeric: 'tabular-nums',
-            color: mutedColor,
+            color: collapsed ? 'var(--dsw-alias-state-warn-primary)' : mutedColor,
             whiteSpace: 'nowrap',
             userSelect: 'text',
             flex: '0 0 auto',
