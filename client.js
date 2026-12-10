@@ -1293,6 +1293,7 @@ window.__ModuleLoader__.load({
           color: priceColor,
           fontSize: '1em',
           fontWeight: 600,
+          lineHeight: 1.2,
           whiteSpace: 'nowrap',
           flex: 'none',
           flexShrink: 0,
@@ -1367,13 +1368,14 @@ window.__ModuleLoader__.load({
       const balanceRow = h('div', {
         style: {
           display: 'flex',
-          alignItems: 'baseline',
+          alignItems: 'center',
           justifyContent: 'space-between',
           gap: 6,
           rowGap: 2,
           flexWrap: 'wrap',
           marginTop: 2,
           fontSize: '0.7em',
+          lineHeight: 1.2,
           color: 'var(--dsw-alias-label-secondary)',
           whiteSpace: 'nowrap',
         },
