@@ -223,6 +223,7 @@ window.__ModuleLoader__.load({
 
 
 
+
     const BOUNDARIES = [[9, 0], [12, 0], [14, 0], [18, 0]]
     const HOLIDAYS = new Set([
       '2026-01-01', '2026-01-02',
@@ -1135,7 +1136,7 @@ window.__ModuleLoader__.load({
       const stale = hasData && error !== null
       const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
-      const balanceSecondaryFontSize = balanceText.length > 10 ? '1.02em' : '1.15em'
+      const balanceSecondaryFontSize = balanceText.length > 10 ? '1.08em' : '1.2em'
       const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
       const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
       const noDeepSeekUsage = hasData
@@ -1287,7 +1288,7 @@ window.__ModuleLoader__.load({
           alignItems: 'center',
           gap: 3,
           color: priceColor,
-          fontSize: '0.78em',
+          fontSize: '0.7em',
           fontWeight: 600,
           whiteSpace: 'nowrap',
           flex: 'none',
@@ -1318,7 +1319,7 @@ window.__ModuleLoader__.load({
         },
       },
         warningMark,
-        h('span', { style: metricLabel }, t('expToday')),
+        h('span', { style: { ...metricLabel, fontSize: '0.62em' } }, t('expToday')),
         h('span', {
           style: {
             fontSize: '1.45em',
@@ -1337,7 +1338,7 @@ window.__ModuleLoader__.load({
         h('span', { style: { flex: 1 } }),
         h('span', {
           style: {
-            fontSize: '0.64em',
+            fontSize: '0.66em',
             color: 'var(--dsw-alias-label-secondary)',
             fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
@@ -1354,7 +1355,7 @@ window.__ModuleLoader__.load({
           rowGap: 2,
           flexWrap: 'wrap',
           marginTop: 2,
-          fontSize: '0.7em',
+          fontSize: '0.66em',
           color: 'var(--dsw-alias-label-secondary)',
           whiteSpace: 'nowrap',
         },
