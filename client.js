@@ -1292,7 +1292,6 @@ window.__ModuleLoader__.load({
           whiteSpace: 'nowrap',
           flex: 'none',
           flexShrink: 0,
-          marginLeft: 'auto',
         },
         title: `${periodLabel} · ${compactTime}`,
         'aria-label': `${periodLabel} ${compactTime}`,
@@ -1336,7 +1335,15 @@ window.__ModuleLoader__.load({
           title: hasData ? `${symbol}${costValue}` : '—',
         }, hasData ? `${symbol}${costValue}` : '—'),
         h('span', { style: { flex: 1 } }),
-        periodBadge)
+        h('span', {
+          style: {
+            fontSize: '0.64em',
+            color: 'var(--dsw-alias-label-secondary)',
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+            userSelect: 'text',
+          },
+        }, `${tokensValue} tok`))
 
       const balanceRow = h('div', {
         style: {
@@ -1352,12 +1359,7 @@ window.__ModuleLoader__.load({
           whiteSpace: 'nowrap',
         },
       },
-        h('span', {
-          style: {
-            fontVariantNumeric: 'tabular-nums',
-            whiteSpace: 'nowrap',
-          },
-        }, `${tokensValue} tok`),
+        periodBadge,
         h('span', {
           style: {
             display: 'inline-flex',
