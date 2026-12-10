@@ -225,6 +225,7 @@ window.__ModuleLoader__.load({
 
 
 
+
     const BOUNDARIES = [[9, 0], [12, 0], [14, 0], [18, 0]]
     const HOLIDAYS = new Set([
       '2026-01-01', '2026-01-02',
@@ -1139,6 +1140,7 @@ window.__ModuleLoader__.load({
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
       const balanceSecondaryFontSize = '1em'
       const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
+      const costText = hasData ? formatCompactMoney(snapshot.today?.cost ?? 0, symbol) : '—'
       const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
       const noDeepSeekUsage = hasData
         && (Number(snapshot.today?.tokens) || 0) === 0
@@ -1289,7 +1291,7 @@ window.__ModuleLoader__.load({
           alignItems: 'center',
           gap: 3,
           color: priceColor,
-          fontSize: '0.7em',
+          fontSize: '1em',
           fontWeight: 600,
           whiteSpace: 'nowrap',
           flex: 'none',
@@ -1335,17 +1337,32 @@ window.__ModuleLoader__.load({
             userSelect: 'text',
           },
           title: hasData ? `${symbol}${costValue}` : '—',
-        }, hasData ? `${symbol}${costValue}` : '—'),
+        }, costText),
         h('span', { style: { flex: 1 } }),
         h('span', {
           style: {
+            display: 'inline-flex',
+            alignItems: 'baseline',
+            gap: 3,
             fontSize: '1.2em',
-            color: 'var(--dsw-alias-label-secondary)',
-            fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
             userSelect: 'text',
           },
-        }, `${tokensValue} tok`))
+        },
+        h('span', {
+          style: {
+            fontWeight: 700,
+            color: 'var(--dsw-alias-label-primary)',
+            fontVariantNumeric: 'tabular-nums',
+          },
+        }, tokensValue),
+        h('span', {
+          style: {
+            fontSize: '0.58em',
+            fontWeight: 500,
+            color: 'var(--dsw-alias-label-secondary)',
+          },
+        }, 'tok')))
 
       const balanceRow = h('div', {
         style: {
