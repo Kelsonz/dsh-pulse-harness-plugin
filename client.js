@@ -224,6 +224,7 @@ window.__ModuleLoader__.load({
 
 
 
+
     const BOUNDARIES = [[9, 0], [12, 0], [14, 0], [18, 0]]
     const HOLIDAYS = new Set([
       '2026-01-01', '2026-01-02',
@@ -1136,7 +1137,7 @@ window.__ModuleLoader__.load({
       const stale = hasData && error !== null
       const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
-      const balanceSecondaryFontSize = balanceText.length > 10 ? '1.08em' : '1.2em'
+      const balanceSecondaryFontSize = '1em'
       const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
       const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
       const noDeepSeekUsage = hasData
@@ -1322,7 +1323,7 @@ window.__ModuleLoader__.load({
         h('span', { style: { ...metricLabel, fontSize: '0.62em' } }, t('expToday')),
         h('span', {
           style: {
-            fontSize: '1.45em',
+            fontSize: '1.2em',
             fontWeight: 650,
             letterSpacing: -0.4,
             lineHeight: 1.1,
@@ -1338,7 +1339,7 @@ window.__ModuleLoader__.load({
         h('span', { style: { flex: 1 } }),
         h('span', {
           style: {
-            fontSize: '0.66em',
+            fontSize: '1.2em',
             color: 'var(--dsw-alias-label-secondary)',
             fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
@@ -1355,7 +1356,7 @@ window.__ModuleLoader__.load({
           rowGap: 2,
           flexWrap: 'wrap',
           marginTop: 2,
-          fontSize: '0.66em',
+          fontSize: '0.7em',
           color: 'var(--dsw-alias-label-secondary)',
           whiteSpace: 'nowrap',
         },
