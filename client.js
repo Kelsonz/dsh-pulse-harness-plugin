@@ -31,6 +31,7 @@ window.__ModuleLoader__.load({
     const ZH = {
       usagePage: '打开平台用量页',
       expToday: '今日',
+      availableBalance: '可用余额',
       expToPeak: '距峰价',
       expToOffPeak: '距谷价',
       localOnly: '仅支持本机访问（请用 127.0.0.1 / localhost 打开 Harness）',
@@ -69,6 +70,7 @@ window.__ModuleLoader__.load({
     const EN = {
       usagePage: 'Open platform usage page',
       expToday: 'Today',
+      availableBalance: 'Available',
       expToPeak: 'To peak',
       expToOffPeak: 'To off-peak',
       localOnly: 'Local access only (open Harness via 127.0.0.1 / localhost)',
@@ -174,8 +176,8 @@ window.__ModuleLoader__.load({
       @keyframes dsh-pulse-spin { to { transform: rotate(360deg); } }
       .dsh-pulse-coin {
         position: absolute;
-        left: 34px;
-        top: 32px;
+        left: 56px;
+        top: 46px;
         width: 20px;
         height: 20px;
         display: inline-flex;
@@ -217,6 +219,7 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------- pricing
 
     const TZ_OFFSET_MS = 8 * 60 * 60 * 1000 // Asia/Shanghai has no DST.
+
 
 
 
@@ -1132,9 +1135,7 @@ window.__ModuleLoader__.load({
       const stale = hasData && error !== null
       const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
-      const balanceFontSize = balanceText.length > 10 ? '1.18em'
-        : balanceText.length > 8 ? '1.3em'
-          : '1.45em'
+      const balanceSecondaryFontSize = balanceText.length > 10 ? '0.72em' : '0.82em'
       const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
       const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
       const noDeepSeekUsage = hasData
@@ -1160,6 +1161,7 @@ window.__ModuleLoader__.load({
               cost: Number(snapshot.today?.cost) || 0,
               hourlyTokens: Array.isArray(snapshot.hourlyTokens) ? snapshot.hourlyTokens : [],
             })
+            while (next.length > 14) next.shift()
           }
           return next
         })()
@@ -1307,30 +1309,65 @@ window.__ModuleLoader__.load({
         },
       }, compactTime))
 
-      const topRow = h('div', {
+      const usageRow = h('div', {
         style: {
           display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          rowGap: 2,
+          alignItems: 'baseline',
+          gap: 4,
           flexWrap: 'wrap',
           minWidth: 0,
         },
       },
         warningMark,
+        h('span', { style: metricLabel }, t('expToday')),
+        h('span', {
+          style: {
+            fontSize: '1.45em',
+            fontWeight: 650,
+            letterSpacing: -0.4,
+            lineHeight: 1.1,
+            fontVariantNumeric: 'tabular-nums',
+            color: stale
+              ? 'var(--dsw-alias-label-secondary)'
+              : 'var(--dsw-alias-state-success-primary)',
+            whiteSpace: 'nowrap',
+            userSelect: 'text',
+          },
+          title: hasData ? `${symbol}${costValue}` : '—',
+        }, hasData ? `${symbol}${costValue}` : '—'),
+        h('span', {
+          style: {
+            fontSize: '0.64em',
+            color: 'var(--dsw-alias-label-secondary)',
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+            userSelect: 'text',
+          },
+        }, `${tokensValue} tok`),
+        h('span', { style: { flex: 1 } }))
+
+      const balanceRow = h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 4,
+          rowGap: 2,
+          flexWrap: 'wrap',
+          marginTop: 2,
+          minWidth: 0,
+        },
+      },
+        h('span', { style: { ...metricLabel, fontSize: '0.64em' } }, t('availableBalance')),
         h('span', {
           key: balanceBump,
           className: balanceBump > 0 ? 'dsh-pulse-balance-bump' : undefined,
           style: {
-            fontSize: balanceFontSize,
-            fontWeight: 650,
-            letterSpacing: -0.4,
-            lineHeight: 1.15,
+            fontSize: balanceSecondaryFontSize,
+            fontWeight: 600,
             fontVariantNumeric: 'tabular-nums',
             color: mutedColor,
             whiteSpace: 'nowrap',
             userSelect: 'text',
-            flex: '0 0 auto',
           },
           title: hasData ? `${symbol}${balanceValue}` : '—',
         }, balanceText),
@@ -1344,43 +1381,6 @@ window.__ModuleLoader__.load({
           'aria-hidden': true,
         }, symbol)
         : null
-
-      const todayRow = (label) => h('div', {
-        style: {
-          display: 'flex',
-          alignItems: 'baseline',
-          gap: 4,
-          marginTop: 2,
-          fontSize: '0.7em',
-          color: 'var(--dsw-alias-label-secondary)',
-          whiteSpace: 'nowrap',
-        },
-      },
-      h('span', {
-        style: { ...metricLabel, display: 'inline-block', width: '3.1em' },
-      }, label),
-      h('span', {
-        style: {
-          fontWeight: 600,
-          color: stale
-            ? 'var(--dsw-alias-label-secondary)'
-            : collapsed
-              ? 'var(--dsw-alias-state-warn-primary)'
-              : 'var(--dsw-alias-brand-primary)',
-          fontVariantNumeric: 'tabular-nums',
-          userSelect: 'text',
-        },
-      }, hasData ? `${symbol}${costValue}` : '—'),
-      h('span', { style: { opacity: 0.6 } }, '·'),
-      h('span', {
-        style: {
-          fontWeight: 600,
-          color: mutedColor,
-          fontVariantNumeric: 'tabular-nums',
-          userSelect: 'text',
-        },
-      }, tokensValue),
-      h('span', null, 'tok'))
 
       const splitRow = (label, color, tokens, cost, durationMs) => h('div', {
         style: {
@@ -1478,8 +1478,8 @@ window.__ModuleLoader__.load({
           'data-dragging': dragging ? 'true' : 'false',
           ...rootEvents,
         },
-        topRow,
-        todayRow(t('expToday')),
+        usageRow,
+        balanceRow,
         coinElement)
       }
 
@@ -1498,8 +1498,8 @@ window.__ModuleLoader__.load({
         'data-dragging': dragging ? 'true' : 'false',
         ...rootEvents,
       },
-      topRow,
-      todayRow(t('expToday')),
+      usageRow,
+      balanceRow,
       h('div', {
         style: {
           display: 'flex',
