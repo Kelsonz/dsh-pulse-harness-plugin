@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pulse",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "description": "Floating DeepSeek Pulse card for the DeepSeek Harness Web UI: balance, today's spend and tokens, peak/off-peak countdown, per-model token trend, peak/off-peak split, and a 14-day heatmap.",
