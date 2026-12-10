@@ -48,6 +48,8 @@ window.__ModuleLoader__.load({
       offPeakState: "OFF-PEAK",
       expSplitHint: '今日峰时 / 谷时的 tok、成本与有用量时长；时长只统计有 Token 消耗的小时桶',
       expHeatmapTitle: "近 14 天",
+      heatmapTotal: "总计",
+      heatmapAvg: "日均",
       expHeatmapHint: '最近 14 天每日 Token 热力图；格内 B/M/K 表示十亿/百万/千，琥珀=峰时、绿色=谷时，悬停查看当天 tok、成本与谷时占比',
       expNoModels: '暂无模型调用数据',
       expUpdated: '更新于',
@@ -89,6 +91,8 @@ window.__ModuleLoader__.load({
       offPeakState: "OFF-PEAK",
       expSplitHint: 'Peak/off-peak tokens and cost today; duration counts only hourly buckets with token usage',
       expHeatmapTitle: "Last 14 days",
+      heatmapTotal: "Total",
+      heatmapAvg: "Avg",
       expHeatmapHint: 'Daily token heatmap for the last 14 days; B/M/K = billion/million/thousand, amber = peak, green = off-peak; hover a tile for its tokens, cost and off-peak share',
       expNoModels: 'No model calls yet',
       expUpdated: 'Updated',
@@ -130,6 +134,8 @@ window.__ModuleLoader__.load({
       offPeakState: "オフピーク",
       expSplitHint: "本日のピーク / オフピークのトークン、コスト、使用時間。時間はトークン使用のある時間帯のみ集計",
       expHeatmapTitle: "直近 14 日",
+      heatmapTotal: "合計",
+      heatmapAvg: "平均",
       expHeatmapHint: "直近 14 日の日別トークンヒートマップ。B/M/K は十億/百万/千、アンバー=ピーク、緑=オフピーク。タイルにカーソルを合わせるとトークン、コスト、オフピーク率を表示",
       expNoModels: "モデル呼び出しデータはありません",
       expUpdated: "更新",
@@ -171,6 +177,8 @@ window.__ModuleLoader__.load({
       offPeakState: "VALLE",
       expSplitHint: "Tokens, coste y tiempo de uso de hora pico / valle de hoy; el tiempo solo cuenta las franjas horarias con uso de tokens",
       expHeatmapTitle: "Últimos 14 días",
+      heatmapTotal: "Total",
+      heatmapAvg: "Prom.",
       expHeatmapHint: "Mapa de calor diario de tokens de los últimos 14 días; B/M/K = mil millones/millones/miles; ámbar = pico, verde = valle; pasa el cursor para ver tokens, coste y proporción de valle",
       expNoModels: "Aún no hay llamadas a modelos",
       expUpdated: "Actualizado",
@@ -212,6 +220,8 @@ window.__ModuleLoader__.load({
       offPeakState: "CREUX",
       expSplitHint: "Tokens, coût et durée d'utilisation des heures pleines / creuses aujourd'hui ; la durée ne compte que les heures avec consommation de tokens",
       expHeatmapTitle: "14 derniers jours",
+      heatmapTotal: "Total",
+      heatmapAvg: "Moy.",
       expHeatmapHint: "Carte de chaleur quotidienne des tokens sur 14 jours ; B/M/K = milliards/millions/milliers, ambre = heure pleine, vert = heure creuse ; survolez une case pour voir les tokens, le coût et la part des heures creuses",
       expNoModels: "Aucun appel de modèle pour l'instant",
       expUpdated: "Mis à jour",
@@ -253,6 +263,8 @@ window.__ModuleLoader__.load({
       offPeakState: "NEBEN",
       expSplitHint: "Tokens, Kosten und Nutzungsdauer der Haupt-/Nebenzeit heute; die Dauer zählt nur Stunden mit Token-Nutzung",
       expHeatmapTitle: "Letzte 14 Tage",
+      heatmapTotal: "Gesamt",
+      heatmapAvg: "Ø",
       expHeatmapHint: "Tägliche Token-Heatmap der letzten 14 Tage; B/M/K = Milliarden/Millionen/Tausend, Bernstein = Hauptzeit, Grün = Nebenzeit; für Details zur Kachel zeigen",
       expNoModels: "Noch keine Modellaufrufe",
       expUpdated: "Aktualisiert",
@@ -294,6 +306,8 @@ window.__ModuleLoader__.load({
       offPeakState: "НЕПИК",
       expSplitHint: "Токены, стоимость и время использования в пиковые/непиковые часы сегодня; время учитывает только часы с расходом токенов",
       expHeatmapTitle: "Последние 14 дней",
+      heatmapTotal: "Всего",
+      heatmapAvg: "Сред.",
       expHeatmapHint: "Ежедневная тепловая карта токенов за 14 дней; B/M/K = миллиарды/миллионы/тысячи, янтарный = пик, зелёный = непик; наведите на ячейку для токенов, стоимости и доли непика",
       expNoModels: "Вызовов моделей пока нет",
       expUpdated: "Обновлено",
@@ -335,6 +349,8 @@ window.__ModuleLoader__.load({
       offPeakState: "FORA",
       expSplitHint: "Tokens, custo e tempo de uso em pico/fora de pico hoje; o tempo conta apenas as horas com uso de tokens",
       expHeatmapTitle: "Últimos 14 dias",
+      heatmapTotal: "Total",
+      heatmapAvg: "Méd.",
       expHeatmapHint: "Mapa de calor diário de tokens dos últimos 14 dias; B/M/K = bilhões/milhões/milhares, âmbar = pico, verde = fora de pico; passe o mouse para ver tokens, custo e proporção fora de pico",
       expNoModels: "Ainda não há chamadas de modelo",
       expUpdated: "Atualizado",
@@ -1026,6 +1042,13 @@ window.__ModuleLoader__.load({
       const logMax = Math.log1p(max)
       const totalTokens = rows.reduce((sum, row) => sum + row.tokens, 0)
       const totalCost = rows.reduce((sum, row) => sum + (Number(row.day.cost) || 0), 0)
+      const avgTokens = rows.length > 0 ? totalTokens / rows.length : 0
+      const avgCost = rows.length > 0 ? totalCost / rows.length : 0
+      const [showAvg, setShowAvg] = React.useState(false)
+      React.useEffect(() => {
+        const timer = window.setInterval(() => setShowAvg((value) => !value), 5000)
+        return () => window.clearInterval(timer)
+      }, [])
       const activeRow = rows[Math.max(0, Math.min(active, rows.length - 1))] ?? null
 
       return h('div', { style: { marginTop: 8 }, title: t('expHeatmapHint') },
@@ -1045,17 +1068,23 @@ window.__ModuleLoader__.load({
             fontSize: '0.62em',
             fontVariantNumeric: 'tabular-nums',
             whiteSpace: 'nowrap',
+            cursor: 'pointer',
           },
+          title: `${t('heatmapTotal')} / ${t('heatmapAvg')}`,
+          onClick: () => setShowAvg((value) => !value),
         },
         h('span', {
+          style: { color: 'var(--dsw-alias-label-secondary)', marginRight: 3 },
+        }, t(showAvg ? 'heatmapAvg' : 'heatmapTotal')),
+        h('span', {
           style: { color: 'var(--dsw-alias-brand-primary)', fontWeight: 600 },
-        }, `${symbol}${formatMoney(totalCost)}`),
+        }, `${symbol}${formatMoney(showAvg ? avgCost : totalCost)}`),
         h('span', {
           style: { color: 'var(--dsw-alias-label-secondary)' },
         }, ' · '),
         h('span', {
           style: { color: 'var(--dsw-alias-label-secondary)' },
-        }, `${formatTokens(totalTokens)} tok`))),
+        }, `${formatTokens(showAvg ? avgTokens : totalTokens)} tok`))),
         h('div', {
           style: {
             display: 'grid',
