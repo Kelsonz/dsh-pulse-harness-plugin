@@ -1327,7 +1327,7 @@ window.__ModuleLoader__.load({
             letterSpacing: -0.4,
             lineHeight: 1.15,
             fontVariantNumeric: 'tabular-nums',
-            color: collapsed ? 'var(--dsw-alias-state-warn-primary)' : mutedColor,
+            color: mutedColor,
             whiteSpace: 'nowrap',
             userSelect: 'text',
             flex: '0 0 auto',
@@ -1364,7 +1364,9 @@ window.__ModuleLoader__.load({
           fontWeight: 600,
           color: stale
             ? 'var(--dsw-alias-label-secondary)'
-            : 'var(--dsw-alias-brand-primary)',
+            : collapsed
+              ? 'var(--dsw-alias-state-warn-primary)'
+              : 'var(--dsw-alias-brand-primary)',
           fontVariantNumeric: 'tabular-nums',
           userSelect: 'text',
         },
