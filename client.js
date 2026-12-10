@@ -1135,7 +1135,7 @@ window.__ModuleLoader__.load({
       const stale = hasData && error !== null
       const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
-      const balanceSecondaryFontSize = balanceText.length > 10 ? '0.72em' : '0.82em'
+      const balanceSecondaryFontSize = balanceText.length > 10 ? '1.02em' : '1.15em'
       const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
       const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
       const noDeepSeekUsage = hasData
@@ -1335,29 +1335,38 @@ window.__ModuleLoader__.load({
           },
           title: hasData ? `${symbol}${costValue}` : '—',
         }, hasData ? `${symbol}${costValue}` : '—'),
-        h('span', {
-          style: {
-            fontSize: '0.64em',
-            color: 'var(--dsw-alias-label-secondary)',
-            fontVariantNumeric: 'tabular-nums',
-            whiteSpace: 'nowrap',
-            userSelect: 'text',
-          },
-        }, `${tokensValue} tok`),
-        h('span', { style: { flex: 1 } }))
+        h('span', { style: { flex: 1 } }),
+        periodBadge)
 
       const balanceRow = h('div', {
         style: {
           display: 'flex',
-          alignItems: 'center',
-          gap: 4,
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 6,
           rowGap: 2,
           flexWrap: 'wrap',
           marginTop: 2,
-          minWidth: 0,
+          fontSize: '0.7em',
+          color: 'var(--dsw-alias-label-secondary)',
+          whiteSpace: 'nowrap',
         },
       },
-        h('span', { style: { ...metricLabel, fontSize: '0.64em' } }, t('availableBalance')),
+        h('span', {
+          style: {
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+          },
+        }, `${tokensValue} tok`),
+        h('span', {
+          style: {
+            display: 'inline-flex',
+            alignItems: 'baseline',
+            gap: 4,
+            whiteSpace: 'nowrap',
+          },
+        },
+        h('span', { style: metricLabel }, t('availableBalance')),
         h('span', {
           key: balanceBump,
           className: balanceBump > 0 ? 'dsh-pulse-balance-bump' : undefined,
@@ -1366,13 +1375,10 @@ window.__ModuleLoader__.load({
             fontWeight: 600,
             fontVariantNumeric: 'tabular-nums',
             color: mutedColor,
-            whiteSpace: 'nowrap',
             userSelect: 'text',
           },
           title: hasData ? `${symbol}${balanceValue}` : '—',
-        }, balanceText),
-        h('span', { style: { flex: 1 } }),
-        periodBadge)
+        }, balanceText)))
 
       const coinElement = balanceBump > 0
         ? h('span', {
