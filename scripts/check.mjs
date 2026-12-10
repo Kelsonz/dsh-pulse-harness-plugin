@@ -28,18 +28,23 @@ const localeBlock = (name) => {
   }
   return new Set([...match[1].matchAll(/^\s{6}(\w+):/gm)].map((item) => item[1]))
 }
-const zh = localeBlock('ZH')
-const en = localeBlock('EN')
+const languages = ['ZH', 'EN', 'JA', 'ES', 'FR', 'DE', 'RU', 'PT']
+const dicts = Object.fromEntries(languages.map((name) => [name, localeBlock(name)]))
 
 const used = new Set([...client.matchAll(/\bt\('([^']+)'\)/g)].map((item) => item[1]))
-for (const [name, keys] of [['ZH', zh], ['EN', en]]) {
+for (const name of languages) {
+  const keys = dicts[name]
   const missing = [...used].filter((key) => !keys.has(key))
   if (missing.length > 0) errors.push(`client.js: ${name} missing keys: ${missing.join(', ')}`)
 }
 
 // The countdown labels are chosen dynamically, so a plain t('...') scan does not see them.
 for (const key of ['expToPeak', 'expToOffPeak']) {
-  if (!zh.has(key) || !en.has(key)) errors.push(`client.js: countdown key missing: ${key}`)
+  if (!languages.every((name) => dicts[name].has(key))) errors.push(`client.js: countdown key missing: ${key}`)
+}
+
+for (const id of ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']) {
+  if (!existsSync(resolve(root, `locale/${id}.json`))) errors.push(`missing locale file: locale/${id}.json`)
 }
 
 for (const file of ['icon.svg', 'assets/icon-180.png', 'README.md', 'LICENSE', 'CHANGELOG.md']) {
@@ -50,5 +55,5 @@ if (errors.length > 0) {
   console.error(errors.join('\n'))
   process.exitCode = 1
 } else {
-  console.log(`check ok: ${pkg.name}@${pkg.version}, ${zh.size + en.size} locale keys`)
+  console.log(`check ok: ${pkg.name}@${pkg.version}, ${languages.length} locales, ${languages.reduce((sum, name) => sum + dicts[name].size, 0)} keys`)
 }

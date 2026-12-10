@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek Pulse",
+    "description": "Affiche une carte flottante DeepSeek Pulse dans le panneau DeepSeek Harness : solde, dépense et tokens du jour, compte à rebours heures pleines/creuses, tendance par modèle, répartition plein/creux et carte de chaleur sur 14 jours. Utilise le compte DeepSeek connecté à DSH ; l'application Pulse n'est pas requise."
+  }
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 2026-12-10
+
+### Added
+
+- 插件 UI 与详情文案支持 DSH 的 8 种语言：中文、English、日本語、Español、Français、Deutsch、Русский、Português。
+
 ## 0.3.13 — 2026-12-10
 
 ### Fixed

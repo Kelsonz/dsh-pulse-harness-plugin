@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek Pulse",
+    "description": "Exibe um cartão flutuante do DeepSeek Pulse no painel do DeepSeek Harness: saldo, gasto e tokens de hoje, contagem regressiva de pico/fora de pico, tendência por modelo, divisão pico/fora de pico e mapa de calor de 14 dias. Usa a conta DeepSeek conectada ao DSH; o app Pulse não é necessário."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DeepSeek Pulse",
+    "description": "DeepSeek Harness のパネルに DeepSeek Pulse カードを浮かせて表示します。残高、今日の消費額とトークン、ピーク/オフピークのカウントダウン、モデル別トレンド、ピーク/オフピーク内訳、直近 14 日のヒートマップを表示。DSH にログイン中の DeepSeek アカウントを使用し、Pulse デスクトップアプリは不要です。"
+  }
+}

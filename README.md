@@ -55,6 +55,23 @@
 <img src="assets/screenshot-heatmap.png" width="420" alt="近 14 天 B/M/K 热力图">
 
 
+## 语言
+
+跟随 DSH 的语言设置，插件 UI 与详情文案提供 8 种语言：
+
+- 中文（zh）
+- English（en）
+- 日本語（ja）
+- Español（es）
+- Français（fr）
+- Deutsch（de）
+- Русский（ru）
+- Português（pt）
+
+DSH 的其余内置语言通过 en 回退。
+
+---
+
 ## 环境要求
 
 - **DeepSeek Harness** Desktop 或 Web，`>=0.2.2-rc.5`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
@@ -136,9 +153,9 @@ dsh-pulse-harness-plugin/
 ├── cordis.patch.yml     # 向 profile 插入 deepseek-pulse 行
 ├── index.js             # Host 半边：只读路由 + 平台请求 + 缓存
 ├── client.js            # Web 半边：shell.overlay 浮卡
-├── locale/
-│   ├── zh.json          # 插件详情文案（中文）
-│   └── en.json          # 插件详情文案（英文）
+├── locale/              # 插件详情文案（8 种语言）
+│   ├── zh.json  en.json  ja.json  es.json
+│   ├── fr.json  de.json  ru.json  pt.json
 ├── icon.svg             # DSH 插件图标（透明背景，由 Plugin Manager 画外框）
 ├── assets/icon-180.png  # 插件市场用的 180×180 位图图标
 ├── assets/screenshot-*.png # README / 市场截图（演示数据）
