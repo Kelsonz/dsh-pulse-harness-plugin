@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DeepSeek Pulse",
-    "description": "Zeigt eine schwebende DeepSeek-Pulse-Karte im DeepSeek-Harness-Panel: Guthaben, heutige Ausgaben und Tokens, Haupt-/Nebenzeit-Countdown, Modelltrend, Haupt-/Nebenzeit-Aufteilung und 14-Tage-Heatmap. Nutzt das in DSH angemeldete DeepSeek-Konto; die Pulse-Desktop-App ist nicht erforderlich."
+    "description": "Zeigt eine schwebende DeepSeek-Pulse-Karte im DeepSeek-Harness-Panel: Guthaben, heutige Ausgaben und Tokens, Haupt-/Nebenzeit-Countdown, Modelltrend, Haupt-/Nebenzeit-Aufteilung und 14-Tage-Heatmap. Nutzt das in DSH angemeldete DeepSeek-Konto; die Pulse-Desktop-App ist nicht erforderlich. v0.4.4: schaut jetzt heimlich auf GitHub nach Updates; das Refresh-Symbol tanzt nicht mehr, und „vor 5 s“ ist endlich „gerade eben“."
   }
 }

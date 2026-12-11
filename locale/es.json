@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DeepSeek Pulse",
-    "description": "Muestra una tarjeta flotante de DeepSeek Pulse en el panel de DeepSeek Harness con saldo, gasto y tokens de hoy, cuenta atrás de hora pico/valle, tendencia por modelo, desglose pico/valle y mapa de calor de 14 días. Usa la cuenta de DeepSeek conectada en DSH; no requiere la app de escritorio Pulse."
+    "description": "Muestra una tarjeta flotante de DeepSeek Pulse en el panel de DeepSeek Harness con saldo, gasto y tokens de hoy, cuenta atrás de hora pico/valle, tendencia por modelo, desglose pico/valle y mapa de calor de 14 días. Usa la cuenta de DeepSeek conectada en DSH; no requiere la app de escritorio Pulse. v0.4.4: ahora espía GitHub en busca de actualizaciones; el icono de refrescar dejó de bailar y «hace 5 s» por fin es «ahora mismo»."
   }
 }

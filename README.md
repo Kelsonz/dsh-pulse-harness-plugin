@@ -12,6 +12,15 @@
 
 ---
 
+## 最近更新
+
+**v0.4.4 — 卡片学会自己查更新了**
+
+- 展开卡片最下面会偷看 GitHub：有新版本就冒个泡，点一下直接去仓库。
+- 刷新图标结束扭秧歌，换成正经圆形箭头。
+- 时间不再秒报数：刚刷新就是「刚刚」，不会再出现「5 秒前」这种社交尴尬。
+- 顺手扶正了展开态偶尔因数据抢跑而躺平的小 bug。
+
 ## 功能
 
 ### 缩略态（默认）
@@ -219,6 +228,12 @@ npm run check
   ```
 
   端口以当前 Harness 实例为准。
+
+### 发布文案
+
+- **插件卡描述**（DSH 插件页这张卡）：本仓库 `locale/<lang>.json` 的 `meta.description`，随插件版本发布；不需要改 awesome 仓库。
+- **awesome / dshmarket 列表描述**：在 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 的条目 YAML 里；只有想改这条稳定描述时才需要 PR 那个仓库。
+- **最新版本做了什么**：写在本 README 顶部「最近更新」和 GitHub Release notes 里。dshmarket 会抓取 README 快照，并把「What changed」链到 release notes / commits；发版不需要为了更新亮点去改 awesome 条目。
 
 ---
 
