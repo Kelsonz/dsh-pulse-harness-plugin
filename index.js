@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 /**
  * Host half of the DeepSeek Pulse bundle.
  *
@@ -15,6 +17,11 @@ export const inject = ['webServer', 'connection']
 const PLATFORM_CLIENT_VERSION = '1.0.0'
 const ROUTE_PATH = '/dsh-pulse/state'
 const HISTORY_ROUTE_PATH = '/dsh-pulse/history'
+const UPDATE_ROUTE_PATH = '/dsh-pulse/update'
+const UPDATE_SOURCE_URL = 'https://raw.githubusercontent.com/Kelsonz/dsh-pulse-harness-plugin/main/package.json'
+const UPDATE_PAGE_URL = 'https://github.com/Kelsonz/dsh-pulse-harness-plugin'
+const UPDATE_CACHE_MS = 6 * 60 * 60 * 1000
+const UPDATE_RETRY_MS = 30 * 60 * 1000
 const HISTORY_DAYS = 14
 const HISTORY_CACHE_MS = 10 * 60 * 1000
 const TZ_OFFSET_MS = 8 * 60 * 60 * 1000 // Asia/Shanghai; the card is defined in Beijing time.
@@ -25,6 +32,14 @@ const STALE_MAX_MS = 24 * 60 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 15_000
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
   + 'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+
+const LOCAL_VERSION = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+  } catch {
+    return '0.0.0'
+  }
+})()
 
 class PlatformError extends Error {
   constructor(code) {
@@ -43,6 +58,9 @@ let historyPayload = null
 let historyAt = 0
 let historyInflight = null
 let cacheGeneration = 0
+let updatePayload = null
+let updateAt = 0
+let updateInflight = null
 
 export function apply(ctx) {
   const account = ctx.get('deepseekAccount')
@@ -95,6 +113,77 @@ export function apply(ctx) {
       }
     },
   }), 'deepseek-pulse: 14-day history route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: UPDATE_ROUTE_PATH,
+    resource: async (request) => {
+      const rejection = rejectionFor(ctx, request)
+      if (rejection !== undefined) {
+        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
+      }
+      const method = (request.method || 'GET').toUpperCase()
+      if (method !== 'GET' && method !== 'HEAD') {
+        return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
+      }
+      try {
+        const force = new URL(request.url).searchParams.get('refresh') === '1'
+        return json(await updateFor(force), 200)
+      } catch {
+        return json({ ok: false, error: { code: 'network' }, current: LOCAL_VERSION }, 200)
+      }
+    },
+  }), 'deepseek-pulse: update check route')
+}
+
+async function updateFor(force = false) {
+  const now = Date.now()
+  const ttl = updatePayload?.ok ? UPDATE_CACHE_MS : UPDATE_RETRY_MS
+  if (!force && updatePayload !== null && now - updateAt < ttl) return updatePayload
+  if (updateInflight !== null) return updateInflight
+  updateInflight = (async () => {
+    try {
+      const response = await fetch(UPDATE_SOURCE_URL, {
+        headers: { accept: 'application/json', 'user-agent': USER_AGENT },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!response.ok) throw new Error(`update source ${response.status}`)
+      const remote = await response.json()
+      const latest = typeof remote?.version === 'string' ? remote.version.trim() : ''
+      if (!/^\d+\.\d+\.\d+/.test(latest)) throw new Error('invalid remote version')
+      updatePayload = {
+        ok: true,
+        current: LOCAL_VERSION,
+        latest,
+        updateAvailable: compareVersions(latest, LOCAL_VERSION) > 0,
+        url: UPDATE_PAGE_URL,
+      }
+      updateAt = Date.now()
+      return updatePayload
+    } catch {
+      updatePayload = {
+        ok: false,
+        error: { code: 'network' },
+        current: LOCAL_VERSION,
+      }
+      updateAt = Date.now()
+      return updatePayload
+    } finally {
+      updateInflight = null
+    }
+  })()
+  return updateInflight
+}
+
+function compareVersions(left, right) {
+  const a = String(left).replace(/^v/i, '').split(/[.-]/)
+  const b = String(right).replace(/^v/i, '').split(/[.-]/)
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const av = Number.parseInt(a[index], 10) || 0
+    const bv = Number.parseInt(b[index], 10) || 0
+    if (av !== bv) return av - bv
+  }
+  return 0
 }
 
 function rejectionFor(ctx, request) {

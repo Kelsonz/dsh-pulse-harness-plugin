@@ -17,6 +17,7 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-pulse'
     const STATE_URL = '/dsh-pulse/state'
     const HISTORY_URL = '/dsh-pulse/history'
+    const UPDATE_URL = '/dsh-pulse/update'
     const HISTORY_REFRESH_MS = 10 * 60 * 1000
     const REFRESH_MS = 120000
     const FETCH_TIMEOUT_MS = 20000
@@ -53,10 +54,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: '最近 14 天每日 Token 热力图；格内 B/M/K 表示十亿/百万/千，琥珀=峰时、绿色=谷时，悬停查看当天 tok、成本与谷时占比',
       expNoModels: '暂无模型调用数据',
       expUpdated: '更新于',
+      updateAvailable: "发现新版本",
+      updateOpen: "在 GitHub 查看",
       relUnder1: '不到1秒',
       rel5s: '5秒',
       rel30s: '30秒',
       rel1min: '1分钟',
+      relJustNow: "刚刚",
+      relHourUnit: "小时",
+      relDayUnit: "天",
       relMinuteUnit: '分钟',
       relAgo: '前',
       lastData: '上次数据',
@@ -96,10 +102,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: 'Daily token heatmap for the last 14 days; B/M/K = billion/million/thousand, amber = peak, green = off-peak; hover a tile for its tokens, cost and off-peak share',
       expNoModels: 'No model calls yet',
       expUpdated: 'Updated',
+      updateAvailable: "Update available",
+      updateOpen: "View on GitHub",
       relUnder1: '<1s',
       rel5s: '5s',
       rel30s: '30s',
       rel1min: '1min',
+      relJustNow: "just now",
+      relHourUnit: " hr",
+      relDayUnit: " d",
       relMinuteUnit: 'min',
       relAgo: ' ago',
       lastData: 'last data',
@@ -139,10 +150,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: "直近 14 日の日別トークンヒートマップ。B/M/K は十億/百万/千、アンバー=ピーク、緑=オフピーク。タイルにカーソルを合わせるとトークン、コスト、オフピーク率を表示",
       expNoModels: "モデル呼び出しデータはありません",
       expUpdated: "更新",
+      updateAvailable: "新しいバージョンがあります",
+      updateOpen: "GitHub で見る",
       relUnder1: "1秒未満",
       rel5s: "5秒",
       rel30s: "30秒",
       rel1min: "1分",
+      relJustNow: "たった今",
+      relHourUnit: "時間",
+      relDayUnit: "日",
       relMinuteUnit: "分",
       relAgo: "前",
       lastData: "前回データ",
@@ -182,12 +198,17 @@ window.__ModuleLoader__.load({
       expHeatmapHint: "Mapa de calor diario de tokens de los últimos 14 días; B/M/K = mil millones/millones/miles; ámbar = pico, verde = valle; pasa el cursor para ver tokens, coste y proporción de valle",
       expNoModels: "Aún no hay llamadas a modelos",
       expUpdated: "Actualizado",
+      updateAvailable: "Actualización disponible",
+      updateOpen: "Ver en GitHub",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
       rel1min: "1 min",
+      relJustNow: "ahora mismo",
+      relHourUnit: " h",
+      relDayUnit: " d",
       relMinuteUnit: " min",
-      relAgo: " hace",
+      relAgo: " atrás",
       lastData: "últimos datos",
       loading: "Cargando…",
       signedOut: "Cuenta de DeepSeek no iniciada",
@@ -225,10 +246,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: "Carte de chaleur quotidienne des tokens sur 14 jours ; B/M/K = milliards/millions/milliers, ambre = heure pleine, vert = heure creuse ; survolez une case pour voir les tokens, le coût et la part des heures creuses",
       expNoModels: "Aucun appel de modèle pour l'instant",
       expUpdated: "Mis à jour",
+      updateAvailable: "Mise à jour disponible",
+      updateOpen: "Voir sur GitHub",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
       rel1min: "1 min",
+      relJustNow: "à l'instant",
+      relHourUnit: " h",
+      relDayUnit: " j",
       relMinuteUnit: " min",
       relAgo: " auparavant",
       lastData: "dernières données",
@@ -268,10 +294,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: "Tägliche Token-Heatmap der letzten 14 Tage; B/M/K = Milliarden/Millionen/Tausend, Bernstein = Hauptzeit, Grün = Nebenzeit; für Details zur Kachel zeigen",
       expNoModels: "Noch keine Modellaufrufe",
       expUpdated: "Aktualisiert",
+      updateAvailable: "Update verfügbar",
+      updateOpen: "Auf GitHub ansehen",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
       rel1min: "1 min",
+      relJustNow: "gerade eben",
+      relHourUnit: " Std.",
+      relDayUnit: " T.",
       relMinuteUnit: " Min.",
       relAgo: " zuvor",
       lastData: "letzte Daten",
@@ -311,10 +342,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: "Ежедневная тепловая карта токенов за 14 дней; B/M/K = миллиарды/миллионы/тысячи, янтарный = пик, зелёный = непик; наведите на ячейку для токенов, стоимости и доли непика",
       expNoModels: "Вызовов моделей пока нет",
       expUpdated: "Обновлено",
+      updateAvailable: "Доступно обновление",
+      updateOpen: "Открыть на GitHub",
       relUnder1: "<1 с",
       rel5s: "5 с",
       rel30s: "30 с",
       rel1min: "1 мин",
+      relJustNow: "только что",
+      relHourUnit: " ч",
+      relDayUnit: " д",
       relMinuteUnit: " мин",
       relAgo: " назад",
       lastData: "последние данные",
@@ -354,10 +390,15 @@ window.__ModuleLoader__.load({
       expHeatmapHint: "Mapa de calor diário de tokens dos últimos 14 dias; B/M/K = bilhões/milhões/milhares, âmbar = pico, verde = fora de pico; passe o mouse para ver tokens, custo e proporção fora de pico",
       expNoModels: "Ainda não há chamadas de modelo",
       expUpdated: "Atualizado",
+      updateAvailable: "Atualização disponível",
+      updateOpen: "Ver no GitHub",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
       rel1min: "1 min",
+      relJustNow: "agora mesmo",
+      relHourUnit: " h",
+      relDayUnit: " d",
       relMinuteUnit: " min",
       relAgo: " atrás",
       lastData: "últimos dados",
@@ -442,6 +483,41 @@ window.__ModuleLoader__.load({
       .dsh-pulse-refresh:disabled { opacity: .35; cursor: default; }
       .dsh-pulse-refresh[data-spinning="true"] svg { animation: dsh-pulse-spin .9s linear infinite; }
       @keyframes dsh-pulse-spin { to { transform: rotate(360deg); } }
+      .dsh-pulse-update {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        margin-top: 6px;
+        padding: 4px 6px;
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
+        color: var(--dsw-alias-brand-primary);
+        font-size: .64em;
+        font-weight: 600;
+        text-decoration: none;
+        animation: dsh-pulse-update-in .5s ease both;
+      }
+      .dsh-pulse-update:hover {
+        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
+      }
+      .dsh-pulse-update:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+      .dsh-pulse-update-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: dsh-pulse-update-pulse 1.8s ease-in-out infinite;
+      }
+      @keyframes dsh-pulse-update-in {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes dsh-pulse-update-pulse {
+        0%, 100% { opacity: .35; transform: scale(.85); }
+        50% { opacity: 1; transform: scale(1.15); }
+      }
       .dsh-pulse-coin {
         position: absolute;
         left: 56px;
@@ -579,12 +655,12 @@ window.__ModuleLoader__.load({
     }
 
     function relativeTime(ms, now, t) {
-      const seconds = Math.max(0, (now - ms) / 1000)
-      if (seconds < 1) return t('relUnder1')
-      if (seconds < 5) return `${t('rel5s')}${t('relAgo')}`
-      if (seconds < 30) return `${t('rel30s')}${t('relAgo')}`
-      if (seconds < 60) return `${t('rel1min')}${t('relAgo')}`
-      return `${Math.floor(seconds / 60)}${t('relMinuteUnit')}${t('relAgo')}`
+      const minutes = Math.floor(Math.max(0, now - ms) / 60000)
+      if (minutes < 1) return t('relJustNow')
+      if (minutes < 60) return `${minutes}${t('relMinuteUnit')}${t('relAgo')}`
+      const hours = Math.floor(minutes / 60)
+      if (hours < 24) return `${hours}${t('relHourUnit')}${t('relAgo')}`
+      return `${Math.floor(hours / 24)}${t('relDayUnit')}${t('relAgo')}`
     }
 
     function preciseCountdown(remaining) {
@@ -762,12 +838,21 @@ window.__ModuleLoader__.load({
     const FISH_LOGO_VIEWBOX = { width: 23.16, height: 17.04 }
 
     function RefreshIcon() {
-      return h('svg', { width: 13, height: 13, viewBox: '0 0 16 16', 'aria-hidden': true },
+      return h('svg', { width: 13, height: 13, viewBox: '0 0 24 24', 'aria-hidden': true },
         h('path', {
-          d: 'M13 8a5 5 0 1 1-1.5-3.6M13 3v3.5H9.5',
+          d: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+          fill: 'currentColor',
+          stroke: 'none',
+        }))
+    }
+
+    function UpdateIcon() {
+      return h('svg', { width: 11, height: 11, viewBox: '0 0 16 16', 'aria-hidden': true },
+        h('path', {
+          d: 'M8 12.5V4.2M4.5 7.7 8 4.2l3.5 3.5',
           fill: 'none',
           stroke: 'currentColor',
-          strokeWidth: 1.6,
+          strokeWidth: 1.7,
           strokeLinecap: 'round',
           strokeLinejoin: 'round',
         }))
@@ -1194,6 +1279,7 @@ window.__ModuleLoader__.load({
       const [history, setHistory] = React.useState(null)
       const historyFetchedAt = React.useRef(0)
       const [error, setError] = React.useState(null)
+      const [updateInfo, setUpdateInfo] = React.useState(null)
       const [now, setNow] = React.useState(() => Date.now())
       const [collapsed, setCollapsed] = React.useState(() => readStored(STORAGE_COLLAPSED, true) === true)
       const [position, setPosition] = React.useState(() => {
@@ -1214,6 +1300,35 @@ window.__ModuleLoader__.load({
       const [dragging, setDragging] = React.useState(false)
 
       React.useEffect(() => { positionRef.current = position }, [position])
+
+      React.useEffect(() => {
+        let cancelled = false
+        const check = async () => {
+          try {
+            const response = await fetch(UPDATE_URL, {
+              cache: 'no-store',
+              headers: { accept: 'application/json' },
+              signal: AbortSignal.timeout(10000),
+            })
+            if (!response.ok) return
+            const body = await response.json()
+            if (!cancelled && body?.ok && body.updateAvailable) {
+              setUpdateInfo({
+                current: body.current,
+                latest: body.latest,
+                url: body.url,
+              })
+            }
+          } catch {
+            // Version checks are best-effort and stay silent.
+          }
+        }
+        const timer = window.setTimeout(() => { void check() }, 2500)
+        return () => {
+          cancelled = true
+          window.clearTimeout(timer)
+        }
+      }, [])
 
         React.useEffect(() => {
         const current = snapshot?.balance
@@ -1452,17 +1567,17 @@ window.__ModuleLoader__.load({
           const next = history.map((day) => (day.dayKey === todayKey
             ? {
               ...day,
-              tokens: Number(snapshot.today?.tokens) || 0,
-              cost: Number(snapshot.today?.cost) || 0,
-              hourlyTokens: Array.isArray(snapshot.hourlyTokens) ? snapshot.hourlyTokens : [],
+              tokens: Number(snapshot?.today?.tokens) || 0,
+              cost: Number(snapshot?.today?.cost) || 0,
+              hourlyTokens: Array.isArray(snapshot?.hourlyTokens) ? snapshot.hourlyTokens : [],
             }
             : day))
           if (hasData && !next.some((day) => day.dayKey === todayKey)) {
             next.push({
               dayKey: todayKey,
-              tokens: Number(snapshot.today?.tokens) || 0,
-              cost: Number(snapshot.today?.cost) || 0,
-              hourlyTokens: Array.isArray(snapshot.hourlyTokens) ? snapshot.hourlyTokens : [],
+              tokens: Number(snapshot?.today?.tokens) || 0,
+              cost: Number(snapshot?.today?.cost) || 0,
+              hourlyTokens: Array.isArray(snapshot?.hourlyTokens) ? snapshot.hourlyTokens : [],
             })
             while (next.length > 14) next.shift()
           }
@@ -1907,6 +2022,20 @@ window.__ModuleLoader__.load({
             opacity: 0.9,
           },
         }, errorText(error, t))
+        : null,
+      updateInfo !== null
+        ? h('a', {
+          className: 'dsh-pulse-update',
+          href: updateInfo.url,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          'data-no-drag': true,
+          title: `${t('updateOpen')}: ${updateInfo.current} → ${updateInfo.latest}`,
+          'aria-label': `${t('updateAvailable')} v${updateInfo.latest}`,
+        },
+        h('span', { className: 'dsh-pulse-update-dot', 'aria-hidden': true }),
+        h(UpdateIcon),
+        h('span', null, `${t('updateAvailable')} v${updateInfo.latest}`))
         : null,
       coinElement)
     }
