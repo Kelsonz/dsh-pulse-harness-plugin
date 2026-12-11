@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DeepSeek Pulse",
-    "description": "在 Harness 面板上悬浮显示 DeepSeek Pulse 卡片：余额、今日消耗与 Token、峰谷倒计时、按模型趋势、峰谷拆分和近 14 天热力图。数据来自已登录的 DSH DeepSeek 账号，不依赖 Pulse 原生应用。 v0.4.4：学会偷看 GitHub 查新版；刷新图标不再扭秧歌，时间也会好好说「刚刚」了。"
+    "description": "在 Harness 面板上悬浮显示 DeepSeek Pulse 卡片：余额、今日消耗与 Token、峰谷倒计时、按模型趋势、峰谷拆分和近 14 天热力图。数据来自已登录的 DSH DeepSeek 账号，不依赖 Pulse 原生应用。"
   }
 }
