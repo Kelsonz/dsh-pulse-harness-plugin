@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
     const STATE_URL = '/dsh-pulse/state'
     const HISTORY_URL = '/dsh-pulse/history'
     const UPDATE_URL = '/dsh-pulse/update'
+    const WORKSPACE_URL = '/dsh-pulse/workspaces'
     const HISTORY_REFRESH_MS = 10 * 60 * 1000
     const REFRESH_MS = 120000
     const FETCH_TIMEOUT_MS = 20000
@@ -52,6 +53,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "总计",
       heatmapAvg: "日均",
       expHeatmapHint: '最近 14 天每日 Token 热力图；格内 B/M/K 表示十亿/百万/千，琥珀=峰时、绿色=谷时，悬停查看当天 tok、成本与谷时占比',
+      workspaceUsageTitle: "今日工作区",
+      workspaceUsageEmpty: "今日暂无工作区用量",
       expNoModels: '暂无模型调用数据',
       expUpdated: '更新于',
       updateAvailable: "发现新版本",
@@ -100,6 +103,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Avg",
       expHeatmapHint: 'Daily token heatmap for the last 14 days; B/M/K = billion/million/thousand, amber = peak, green = off-peak; hover a tile for its tokens, cost and off-peak share',
+      workspaceUsageTitle: "Workspaces today",
+      workspaceUsageEmpty: "No workspace usage today",
       expNoModels: 'No model calls yet',
       expUpdated: 'Updated',
       updateAvailable: "Update available",
@@ -148,6 +153,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "合計",
       heatmapAvg: "平均",
       expHeatmapHint: "直近 14 日の日別トークンヒートマップ。B/M/K は十億/百万/千、アンバー=ピーク、緑=オフピーク。タイルにカーソルを合わせるとトークン、コスト、オフピーク率を表示",
+      workspaceUsageTitle: "今日のワークスペース",
+      workspaceUsageEmpty: "今日のワークスペース使用量はありません",
       expNoModels: "モデル呼び出しデータはありません",
       expUpdated: "更新",
       updateAvailable: "新しいバージョンがあります",
@@ -196,6 +203,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Prom.",
       expHeatmapHint: "Mapa de calor diario de tokens de los últimos 14 días; B/M/K = mil millones/millones/miles; ámbar = pico, verde = valle; pasa el cursor para ver tokens, coste y proporción de valle",
+      workspaceUsageTitle: "Workspaces hoy",
+      workspaceUsageEmpty: "Sin uso por workspace hoy",
       expNoModels: "Aún no hay llamadas a modelos",
       expUpdated: "Actualizado",
       updateAvailable: "Actualización disponible",
@@ -244,6 +253,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Moy.",
       expHeatmapHint: "Carte de chaleur quotidienne des tokens sur 14 jours ; B/M/K = milliards/millions/milliers, ambre = heure pleine, vert = heure creuse ; survolez une case pour voir les tokens, le coût et la part des heures creuses",
+      workspaceUsageTitle: "Espaces aujourd'hui",
+      workspaceUsageEmpty: "Aucune utilisation par espace aujourd'hui",
       expNoModels: "Aucun appel de modèle pour l'instant",
       expUpdated: "Mis à jour",
       updateAvailable: "Mise à jour disponible",
@@ -292,6 +303,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Gesamt",
       heatmapAvg: "Ø",
       expHeatmapHint: "Tägliche Token-Heatmap der letzten 14 Tage; B/M/K = Milliarden/Millionen/Tausend, Bernstein = Hauptzeit, Grün = Nebenzeit; für Details zur Kachel zeigen",
+      workspaceUsageTitle: "Arbeitsbereiche heute",
+      workspaceUsageEmpty: "Heute keine Arbeitsbereich-Nutzung",
       expNoModels: "Noch keine Modellaufrufe",
       expUpdated: "Aktualisiert",
       updateAvailable: "Update verfügbar",
@@ -340,6 +353,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Всего",
       heatmapAvg: "Сред.",
       expHeatmapHint: "Ежедневная тепловая карта токенов за 14 дней; B/M/K = миллиарды/миллионы/тысячи, янтарный = пик, зелёный = непик; наведите на ячейку для токенов, стоимости и доли непика",
+      workspaceUsageTitle: "Рабочие области",
+      workspaceUsageEmpty: "Сегодня нет использования по рабочим областям",
       expNoModels: "Вызовов моделей пока нет",
       expUpdated: "Обновлено",
       updateAvailable: "Доступно обновление",
@@ -388,6 +403,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Méd.",
       expHeatmapHint: "Mapa de calor diário de tokens dos últimos 14 dias; B/M/K = bilhões/milhões/milhares, âmbar = pico, verde = fora de pico; passe o mouse para ver tokens, custo e proporção fora de pico",
+      workspaceUsageTitle: "Workspaces hoje",
+      workspaceUsageEmpty: "Nenhum uso por workspace hoje",
       expNoModels: "Ainda não há chamadas de modelo",
       expUpdated: "Atualizado",
       updateAvailable: "Atualização disponível",
@@ -1088,6 +1105,86 @@ window.__ModuleLoader__.load({
       }, `${t('expOffPeakShare')} ${offPeakShare}`)))
     }
 
+    function WorkspaceUsage(props) {
+      const t = props.t
+      const usage = props.usage
+      if (usage?.unavailable === true) return null
+      const rows = (Array.isArray(usage?.workspaces) ? usage.workspaces : [])
+        .filter(row => row !== null && typeof row === 'object' && Number(row.tokens) > 0)
+        .sort((left, right) => Number(right.tokens) - Number(left.tokens))
+      const max = Math.max(1, ...rows.map(row => Number(row.tokens) || 0))
+      return h('div', { style: { marginTop: 8 } },
+        h('div', {
+          style: {
+            display: 'flex',
+            alignItems: 'baseline',
+            gap: 6,
+          },
+        },
+        h('span', {
+          style: { fontSize: '0.68em', fontWeight: 600, color: 'var(--dsw-alias-label-secondary)' },
+        }, t('workspaceUsageTitle'))),
+        rows.length === 0
+          ? h('div', {
+            style: {
+              marginTop: 4,
+              fontSize: '0.62em',
+              color: 'var(--dsw-alias-label-secondary)',
+              opacity: 0.75,
+            },
+          }, t('workspaceUsageEmpty'))
+          : rows.map(row => h('div', {
+            key: String(row.id ?? row.title),
+            style: { marginTop: 5 },
+          },
+          h('div', {
+            style: {
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) auto',
+              columnGap: 6,
+              alignItems: 'baseline',
+            },
+          },
+          h('span', {
+            title: String(row.title ?? ''),
+            style: {
+              fontSize: '0.62em',
+              color: 'var(--dsw-alias-label-secondary)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            },
+          }, String(row.title ?? 'Workspace')),
+          h('span', {
+            style: {
+              fontSize: '0.62em',
+              fontWeight: 600,
+              color: 'var(--dsw-alias-label-primary)',
+              fontVariantNumeric: 'tabular-nums',
+              whiteSpace: 'nowrap',
+            },
+          }, `${formatTokens(Number(row.tokens) || 0)} tok`)),
+          h('div', {
+            style: {
+              height: 3,
+              marginTop: 3,
+              borderRadius: 2,
+              overflow: 'hidden',
+              background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent)',
+            },
+          },
+          h('div', {
+            style: {
+              width: `${Math.max(4, (Number(row.tokens) || 0) / max * 100)}%`,
+              height: '100%',
+              borderRadius: 2,
+              background: 'linear-gradient(90deg, var(--dsw-alias-brand-primary), var(--dsw-alias-state-success-primary))',
+              opacity: 0.8,
+              transition: 'width .5s ease',
+            },
+          })))))
+    }
+
     function UsageHeatmap(props) {
       const days = Array.isArray(props.days) ? props.days : []
       const t = props.t
@@ -1280,6 +1377,7 @@ window.__ModuleLoader__.load({
       const historyFetchedAt = React.useRef(0)
       const [error, setError] = React.useState(null)
       const [updateInfo, setUpdateInfo] = React.useState(null)
+      const [workspaceUsage, setWorkspaceUsage] = React.useState(null)
       const [now, setNow] = React.useState(() => Date.now())
       const [collapsed, setCollapsed] = React.useState(() => readStored(STORAGE_COLLAPSED, true) === true)
       const [position, setPosition] = React.useState(() => {
@@ -1418,6 +1516,35 @@ window.__ModuleLoader__.load({
       }, [collapsed])
 
       React.useEffect(() => {
+        if (collapsed) return undefined
+        let alive = true
+        const load = async (force = false) => {
+          try {
+            const response = await fetch(force ? `${WORKSPACE_URL}?refresh=1` : WORKSPACE_URL, {
+              cache: 'no-store',
+              signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+            })
+            if (!alive || !response.ok) return
+            const body = await response.json()
+            if (!alive) return
+            if (body?.ok === true && Array.isArray(body.workspaces)) {
+              setWorkspaceUsage(body)
+            }
+          } catch {
+            // Workspace usage is supplementary; keep the rest of the card alive.
+          }
+        }
+        refreshRef.current.workspaces = () => load(true)
+        if (workspaceUsage === null) void load()
+        const timer = window.setInterval(() => { void load() }, REFRESH_MS)
+        return () => {
+          alive = false
+          refreshRef.current.workspaces = null
+          window.clearInterval(timer)
+        }
+      }, [collapsed])
+
+      React.useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 1000)
         return () => window.clearInterval(timer)
       }, [])
@@ -1464,6 +1591,7 @@ window.__ModuleLoader__.load({
         const tasks = []
         if (typeof actions.state === 'function') tasks.push(actions.state())
         if (!collapsed && typeof actions.history === 'function') tasks.push(actions.history())
+        if (!collapsed && typeof actions.workspaces === 'function') tasks.push(actions.workspaces())
         if (tasks.length === 0) return
         setRefreshing(true)
         setNow(Date.now())
@@ -1988,6 +2116,7 @@ window.__ModuleLoader__.load({
         })
         : null,
       splitBlock,
+      workspaceUsage !== null ? h(WorkspaceUsage, { usage: workspaceUsage, t }) : null,
       heatmapDays !== null && heatmapDays.length > 0
         ? h(UsageHeatmap, { days: heatmapDays, t, symbol })
         : null,

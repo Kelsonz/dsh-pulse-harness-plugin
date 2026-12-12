@@ -18,6 +18,10 @@ const PLATFORM_CLIENT_VERSION = '1.0.0'
 const ROUTE_PATH = '/dsh-pulse/state'
 const HISTORY_ROUTE_PATH = '/dsh-pulse/history'
 const UPDATE_ROUTE_PATH = '/dsh-pulse/update'
+const WORKSPACE_ROUTE_PATH = '/dsh-pulse/workspaces'
+const WORKSPACE_CACHE_MS = 60_000
+const WORKSPACE_RETRY_MS = 15_000
+const WORKSPACE_MAX_SESSIONS = 60
 const UPDATE_SOURCE_URL = 'https://raw.githubusercontent.com/Kelsonz/dsh-pulse-harness-plugin/main/package.json'
 const UPDATE_PAGE_URL = 'https://github.com/Kelsonz/dsh-pulse-harness-plugin'
 const UPDATE_CACHE_MS = 6 * 60 * 60 * 1000
@@ -61,6 +65,9 @@ let cacheGeneration = 0
 let updatePayload = null
 let updateAt = 0
 let updateInflight = null
+let workspacePayload = null
+let workspaceAt = 0
+let workspaceInflight = null
 
 export function apply(ctx) {
   const account = ctx.get('deepseekAccount')
@@ -134,6 +141,153 @@ export function apply(ctx) {
       }
     },
   }), 'deepseek-pulse: update check route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: WORKSPACE_ROUTE_PATH,
+    resource: async (request) => {
+      const rejection = rejectionFor(ctx, request)
+      if (rejection !== undefined) {
+        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
+      }
+      const method = (request.method || 'GET').toUpperCase()
+      if (method !== 'GET' && method !== 'HEAD') {
+        return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
+      }
+      try {
+        const force = new URL(request.url).searchParams.get('refresh') === '1'
+        return json(await workspaceUsageFor(ctx, force), 200)
+      } catch {
+        return json({ ok: false, error: { code: 'server' }, workspaces: [], totalTokens: 0 }, 200)
+      }
+    },
+  }), 'deepseek-pulse: workspace usage route')
+}
+
+function beijingDayStart(nowMs) {
+  const shifted = nowMs + TZ_OFFSET_MS
+  return Math.floor(shifted / 86400000) * 86400000 - TZ_OFFSET_MS
+}
+
+function beijingDateKey(nowMs) {
+  return new Date(nowMs + TZ_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+async function workspaceUsageFor(ctx, force = false) {
+  const now = Date.now()
+  const ttl = workspacePayload?.ok ? WORKSPACE_CACHE_MS : WORKSPACE_RETRY_MS
+  if (!force && workspacePayload !== null && now - workspaceAt < ttl) return workspacePayload
+  if (workspaceInflight !== null) return workspaceInflight
+  workspaceInflight = (async () => {
+    const controller = ctx.get('sessionController')
+    const query = ctx.get('sessionQuery')
+    const registry = ctx.get('workspaceRegistry')
+    if (typeof controller?.list !== 'function'
+      || typeof query?.readSession !== 'function'
+      || typeof registry?.list !== 'function') {
+      workspacePayload = {
+        ok: true,
+        unavailable: true,
+        dayKey: beijingDateKey(now),
+        workspaces: [],
+        totalTokens: 0,
+      }
+      workspaceAt = Date.now()
+      return workspacePayload
+    }
+    try {
+      const dayStart = beijingDayStart(now)
+      const dayKey = beijingDateKey(now)
+      const workspaces = array(registry.list())
+      const workspaceById = new Map()
+      const sessionWorkspace = new Map()
+      for (const workspace of workspaces) {
+        const id = String(workspace?.id ?? '')
+        if (id === '') continue
+        workspaceById.set(id, {
+          id,
+          title: typeof workspace.title === 'string' && workspace.title.trim() !== ''
+            ? workspace.title.trim()
+            : pathTail(workspace.path),
+        })
+        for (const sessionId of array(workspace.sessionIds)) {
+          sessionWorkspace.set(String(sessionId), id)
+        }
+      }
+      const listed = await controller.list({}, AbortSignal.timeout(8000))
+      const sessions = array(listed?.items)
+        .filter(item => item !== null
+          && typeof item === 'object'
+          && typeof item.sessionId === 'string'
+          && Number(item.updatedAt) >= dayStart)
+        .sort((left, right) => (Number(right.updatedAt) || 0) - (Number(left.updatedAt) || 0))
+        .slice(0, WORKSPACE_MAX_SESSIONS)
+
+      const buckets = new Map()
+      await Promise.all(sessions.map(async (summary) => {
+        try {
+          const snapshot = await query.readSession(summary.sessionId)
+          const inherited = Number(snapshot?.inheritedEventCount) || 0
+          let tokens = 0
+          for (const event of array(snapshot?.events)) {
+            if (event?.type !== 'assistant/message') continue
+            if ((Number(event.time) || 0) < dayStart) continue
+            if ((Number(event.seq) || 0) < inherited) continue
+            const usage = event.data?.usage
+            let total = Number(usage?.totalTokens)
+            if (!Number.isFinite(total)) {
+              total = (Number(usage?.inputTokens) || 0) + (Number(usage?.outputTokens) || 0)
+            }
+            if (Number.isFinite(total) && total > 0) tokens += total
+          }
+          if (tokens <= 0) return
+          const workspaceId = sessionWorkspace.get(summary.sessionId)
+          const workspace = workspaceById.get(workspaceId)
+          const key = workspace?.id ?? `cwd:${summary.cwd ?? ''}`
+          const current = buckets.get(key) ?? {
+            id: workspace?.id ?? key,
+            title: workspace?.title ?? pathTail(summary.cwd) ?? 'Workspace',
+            tokens: 0,
+          }
+          current.tokens += tokens
+          buckets.set(key, current)
+        } catch {
+          // A single unreadable session must not hide the rest.
+        }
+      }))
+
+      const result = [...buckets.values()]
+        .filter(item => item.tokens > 0)
+        .sort((left, right) => right.tokens - left.tokens)
+      workspacePayload = {
+        ok: true,
+        dayKey,
+        workspaces: result,
+        totalTokens: result.reduce((sum, item) => sum + item.tokens, 0),
+      }
+      workspaceAt = Date.now()
+      return workspacePayload
+    } catch {
+      workspacePayload = {
+        ok: false,
+        error: { code: 'server' },
+        dayKey: beijingDateKey(now),
+        workspaces: [],
+        totalTokens: 0,
+      }
+      workspaceAt = Date.now()
+      return workspacePayload
+    } finally {
+      workspaceInflight = null
+    }
+  })()
+  return workspaceInflight
+}
+
+function pathTail(value) {
+  if (typeof value !== 'string' || value.trim() === '') return undefined
+  const parts = value.replace(/[\\/]+$/, '').split(/[\\/]/)
+  return parts[parts.length - 1] || undefined
 }
 
 async function updateFor(force = false) {
