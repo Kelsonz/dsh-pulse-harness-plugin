@@ -1205,11 +1205,13 @@ window.__ModuleLoader__.load({
         }
         const tokens = Number(day.tokens) || total
         const unit = tokens >= 1_000_000_000 ? 'B' : tokens >= 1_000_000 ? 'M' : tokens > 0 ? 'K' : null
+        const weekday = new Date(`${day.dayKey}T00:00:00Z`).getUTCDay()
         return {
           day,
           tokens,
           unit,
           share: total > 0 ? peak / total : 0,
+          weekend: weekday === 0 || weekday === 6,
           label: `${String(month).padStart(2, '0')}/${String(date).padStart(2, '0')}`,
           dayLabel: String(date),
         }
@@ -1338,7 +1340,18 @@ window.__ModuleLoader__.load({
               opacity: 0.8,
               fontVariantNumeric: 'tabular-nums',
             },
-          }, row.dayLabel))
+          }, row.dayLabel),
+          h('span', {
+            'aria-hidden': true,
+            style: {
+              width: 2,
+              height: 2,
+              marginTop: 1,
+              borderRadius: 1,
+              background: 'var(--dsw-alias-label-secondary)',
+              opacity: row.weekend ? 0.55 : 0,
+            },
+          }))
         })),
         activeRow
           ? h('div', {
