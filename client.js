@@ -826,14 +826,29 @@ window.__ModuleLoader__.load({
       return Math.min(Math.max(value, min), max)
     }
 
+    function cssPixels(value) {
+      const raw = String(value ?? '').trim()
+      if (raw === '') return Number.NaN
+      const direct = Number.parseFloat(raw)
+      if (Number.isFinite(direct)) return direct
+      try {
+        const parsed = CSSNumericValue.parse(raw).to('px').value
+        return Number.isFinite(parsed) ? parsed : Number.NaN
+      } catch {
+        return Number.NaN
+      }
+    }
+
     function frameTopInset() {
       try {
         const root = document.documentElement
         const raw = window.getComputedStyle(root).getPropertyValue('--dsh-frame-overlay-top')
-        const value = Number.parseFloat(raw)
+        // Windows Desktop computes this variable to `calc(40px + 20px)`;
+        // parseFloat alone would turn that into NaN and drop the title-bar inset.
+        const value = cssPixels(raw)
         if (Number.isFinite(value) && value > 0) return value
-        // The packaged Desktop app always reports darwin; keep the card out of
-        // the native title-bar drag region even if the CSS variable is missing.
+        // Keep the card out of the native title-bar drag region even if the
+        // CSS variable is missing.
         return root.getAttribute('data-platform') === 'darwin' ? 68 : 0
       } catch {
         return 0

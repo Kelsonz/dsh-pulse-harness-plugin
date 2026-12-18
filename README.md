@@ -14,6 +14,10 @@
 
 ## 最近更新
 
+**v0.5.2 — Windows 标题栏边界修复**
+
+- 修复 Windows Desktop 下卡片被拖进窗口标题栏区域的问题：现在能正确解析 DSH 的 `calc(...)` 顶边距。
+
 **v0.5.1 — 周末也有小圆点**
 
 - 热力图周六 / 周日日期下方多了一个细微小点，终于不会把周末当工作日。
@@ -105,11 +109,9 @@ DSH 的其余内置语言通过 en 回退。
 | 平台 | 验证环境 | 状态 |
 | --- | --- | --- |
 | macOS Desktop | DSH `0.2.2-rc.5` | 已验证（开发基线） |
-| Windows 10 x64 Desktop | DSH `0.3.0-rc.4` | 已验证：浮卡正常显示，余额 / 今日用量、趋势图、峰谷拆分、工作区用量、14 天热力图与更新时间均正常加载 |
+| Windows 10 x64 Desktop | DSH `0.3.0-rc.4` | 已验证：浮卡正常显示，余额 / 今日用量、趋势图、峰谷拆分、工作区用量、14 天热力图与更新时间均正常加载；`v0.5.2` 修复标题栏拖拽边界 |
 | Linux | — | 未验证 |
 | DSH Web（浏览器） | — | 未单独验证 |
-
-> Windows Desktop 的标题栏拖拽边界目前有一个已知问题，见[已知限制](#已知限制)。
 
 ---
 
@@ -261,7 +263,6 @@ npm run check
 ## 已知限制
 
 - Linux 与 DSH Web（浏览器）尚未验证；macOS Desktop `0.2.2-rc.5` 与 Windows 10 x64 Desktop `0.3.0-rc.4` 已验证。
-- **Windows Desktop 标题栏拖拽边界**：DSH 在 Windows 非全屏时提供的 `--dsh-frame-overlay-top` 是 `calc(40px + 20px)`，`frameTopInset()` 用 `parseFloat()` 读取得到 `NaN`，回退为 `0`。卡片初始位置与数据展示不受影响；但把卡片拖向窗口最顶端时，它可以进入 40px 的标题栏区域，并会保存该位置。拖回时抓住标题栏下方的卡片区域即可；窗口全屏时该值为 `20px`，不受影响。
 - 本地路由只接受 loopback Host；通过局域网 IP / 自定义域名打开 Harness 时浮卡不可用。
 - 近 14 天历史中某一天请求失败时，该天可能暂显示为空；等待下一次刷新即可。
 - 上游是平台 Web 接口，不是公开 API，接口变更可能导致插件失效。
@@ -319,7 +320,7 @@ A floating DeepSeek Pulse card for the **DeepSeek Harness** Web panel: wallet ba
 - Install: clone the repo, then **DSH → Settings → Plugins → Add plugin (local directory)**, select the repo root (the folder containing `package.json`), enable **DeepSeek Pulse**, and refresh the page.
 - Data is read by the Host half through `getPlatformSession()` and stays local; the login token never reaches the page. The local routes are loopback-only read-only `GET`s.
 - Verified on macOS Desktop `0.2.2-rc.5` and Windows 10 x64 Desktop `0.3.0-rc.4`; Linux and the browser-based DSH Web UI are untested.
-- Windows Desktop known issue: dragging the card toward the very top can move it into the 40px native title-bar area and persist that position; initial placement and data display are fine. See the Chinese known-limitations section for details.
+- Windows Desktop `v0.5.2` fixes title-bar drag clamping by resolving the `calc(...)` value of `--dsh-frame-overlay-top` to pixels.
 
 ---
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2 — 2026-12-18
+
+### Fixed
+
+- Windows Desktop：修复卡片拖向窗口顶部时进入 40px 标题栏区域的问题。`--dsh-frame-overlay-top` 的 `calc(...)` 计算值现在会正确换算为像素。
+
+### Changed
+
+- README 增加平台兼容性表，更新 DSH 0.3 的路由准入说明。
+
 ## 0.5.1 — 2026-12-12
 
 ### Changed
