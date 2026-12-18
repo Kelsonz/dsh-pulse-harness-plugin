@@ -96,11 +96,20 @@ DSH 的其余内置语言通过 en 回退。
 
 ## 环境要求
 
-- **DeepSeek Harness** Desktop 或 Web，`>=0.2.2-rc.5`；开发和验证环境为 macOS Desktop `0.2.2-rc.5`。
+- **DeepSeek Harness** Desktop 或 Web，`>=0.2.2-rc.5`。
 - DSH 已登录 DeepSeek 账号，并且能访问 `platform.deepseek.com`。
 - **不需要** Pulse 原生应用，也不需要 `npm install`；插件是纯 JavaScript，无原生依赖。
 
-> Windows / Linux 理论上可用，但尚未在实机验证；欢迎提交兼容性反馈。
+### 平台兼容性
+
+| 平台 | 验证环境 | 状态 |
+| --- | --- | --- |
+| macOS Desktop | DSH `0.2.2-rc.5` | 已验证（开发基线） |
+| Windows 10 x64 Desktop | DSH `0.3.0-rc.4` | 已验证：浮卡正常显示，余额 / 今日用量、趋势图、峰谷拆分、工作区用量、14 天热力图与更新时间均正常加载 |
+| Linux | — | 未验证 |
+| DSH Web（浏览器） | — | 未单独验证 |
+
+> Windows Desktop 的标题栏拖拽边界目前有一个已知问题，见[已知限制](#已知限制)。
 
 ---
 
@@ -149,7 +158,7 @@ git pull
 
 - **令牌只存在 Host 进程内存**：Host 半边通过 `ctx.deepseekAccount.getPlatformSession()` 取得 DSH 已登录账号的平台授权，仅用于向 `platform.deepseek.com` 发起账单请求；不落盘、不进入页面、不发送到其他地址。
 - **浏览器只收到聚合数字**：余额、Token、成本、工作区显示名与工作区 token 在 Host 聚合后再返回页面，页面拿不到令牌。
-- **DSH 准入校验**：本地路由在 Host 头检查之外，接入 `ctx.connection.requestRejection()`，由 DSH 校验 Host/Origin 和浏览器会话；未通过时返回 `401` / `403`，非只读方法返回 `405`。因此仍只支持通过 `127.0.0.1` / `localhost` 打开的 DSH 页面。
+- **DSH 准入校验**：本地路由没有设为匿名，沿用 DSH 的登录准入。DSH `0.3` 系列由 `webServer` 的默认准入在调用处理器前校验 Host/Origin 和浏览器会话；旧版中由插件调用 `ctx.connection.requestRejection()` 完成同类校验，插件内还保留了 loopback Host 兜底。未通过时返回 `401` / `403`（认证暂不可用时 `503`），非只读方法返回 `405`。因此仍只支持通过 `127.0.0.1` / `localhost` 打开的 DSH 页面或本机的 DSH Desktop 窗口。
 - **数据范围**：显示的是当前 DSH 登录的 DeepSeek 账号的平台账单，包含该账号下所有 API Key 的用量，不只是 DSH 自身。
 - **平台口径 / 工作区口径**：余额、今日平台消耗、趋势图、热力图只统计 DeepSeek 平台；工作区用量来自本机 DSH 会话日志，因此包含 DSH 中所有模型（含 MiniMax 等第三方 provider），可能和顶部平台数字对不上。
 - **不依赖 Pulse 原生应用**：不读取 Pulse 的文件，不调用 Pulse 进程。
@@ -251,7 +260,8 @@ npm run check
 
 ## 已知限制
 
-- 只在 macOS + DSH Desktop 上做过人工验证；Windows / Linux 尚未验证。
+- Linux 与 DSH Web（浏览器）尚未验证；macOS Desktop `0.2.2-rc.5` 与 Windows 10 x64 Desktop `0.3.0-rc.4` 已验证。
+- **Windows Desktop 标题栏拖拽边界**：DSH 在 Windows 非全屏时提供的 `--dsh-frame-overlay-top` 是 `calc(40px + 20px)`，`frameTopInset()` 用 `parseFloat()` 读取得到 `NaN`，回退为 `0`。卡片初始位置与数据展示不受影响；但把卡片拖向窗口最顶端时，它可以进入 40px 的标题栏区域，并会保存该位置。拖回时抓住标题栏下方的卡片区域即可；窗口全屏时该值为 `20px`，不受影响。
 - 本地路由只接受 loopback Host；通过局域网 IP / 自定义域名打开 Harness 时浮卡不可用。
 - 近 14 天历史中某一天请求失败时，该天可能暂显示为空；等待下一次刷新即可。
 - 上游是平台 Web 接口，不是公开 API，接口变更可能导致插件失效。
@@ -269,7 +279,7 @@ npm run check
 
 1. 确认插件已启用；
 2. 刷新 Harness 页面；
-3. 确认 DSH 版本为 `0.2.x`；
+3. 确认 DSH 版本为 `>=0.2.2-rc.5`；
 4. 打开开发者工具查看是否有客户端加载错误。
 
 **显示「未登录 DeepSeek 账号 / 登录已过期」？**
@@ -304,11 +314,12 @@ A floating DeepSeek Pulse card for the **DeepSeek Harness** Web panel: wallet ba
 
 > **Companion app**: [DeepSeek Pulse for macOS](https://github.com/Kelsonz/deepseek-pulse) — the native desktop widget. This plugin runs in the Harness Web UI and does not require the app.
 
-- Requires DeepSeek Harness `0.2.x` with a signed-in DeepSeek account and access to `platform.deepseek.com`.
+- Requires DeepSeek Harness `>=0.2.2-rc.5` (as declared in `engines.dsh`) with a signed-in DeepSeek account and access to `platform.deepseek.com`.
 - No Pulse desktop app, native code, or npm dependencies.
 - Install: clone the repo, then **DSH → Settings → Plugins → Add plugin (local directory)**, select the repo root (the folder containing `package.json`), enable **DeepSeek Pulse**, and refresh the page.
 - Data is read by the Host half through `getPlatformSession()` and stays local; the login token never reaches the page. The local routes are loopback-only read-only `GET`s.
-- Tested on macOS with DSH Desktop `0.2.2-rc.5`; Windows/Linux are untested.
+- Verified on macOS Desktop `0.2.2-rc.5` and Windows 10 x64 Desktop `0.3.0-rc.4`; Linux and the browser-based DSH Web UI are untested.
+- Windows Desktop known issue: dragging the card toward the very top can move it into the 40px native title-bar area and persist that position; initial placement and data display are fine. See the Chinese known-limitations section for details.
 
 ---
 
