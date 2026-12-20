@@ -128,6 +128,32 @@ assert.deepEqual(cards.map(card => textOf(card).trim()), [
 ])
 assert.equal(textOf(usageTree).includes('Workspace One'), false)
 assert.equal(textOf(usageTree).includes('Workspace Two'), false)
+const scroll = walk(usageTree).find(node => node.props?.className === 'dsh-pulse-session-scroll')
+assert.ok(scroll)
+assert.equal(scroll.props.style.overflowY, 'auto')
+assert.equal(scroll.props.style.maxHeight, 'calc(4.185em + 50px)')
+assert.equal(scroll.props.tabIndex, undefined)
+assert.equal(scroll.props['data-no-drag'], true)
+
+const manySessions = {
+  workspaces: [{
+    id: 'ws-many',
+    title: 'Workspace Many',
+    tokens: 280_000_000,
+    sessions: Array.from({ length: 7 }, (_, index) => ({
+      id: `many-${index}`,
+      title: `Many ${index}`,
+      tokens: 70_000_000 - index * 5_000_000,
+    })),
+  }],
+}
+const manyTree = renderUsage(manySessions)
+const manyScroll = walk(manyTree).find(node => node.props?.className === 'dsh-pulse-session-scroll')
+assert.ok(manyScroll)
+assert.equal(manyScroll.props.style.overflowY, 'auto')
+assert.equal(manyScroll.props.style.maxHeight, 'calc(4.185em + 50px)')
+assert.equal(manyScroll.props.tabIndex, 0)
+assert.equal(walk(manyTree).filter(node => node.props?.className === 'dsh-pulse-session-card').length, 7)
 
 const legacyTree = renderUsage({ workspaces: [{ id: 'ws', title: 'Workspace', tokens: 10 }] })
 const legacyCards = walk(legacyTree).filter(node => node.props?.className === 'dsh-pulse-session-card')

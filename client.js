@@ -24,6 +24,10 @@ window.__ModuleLoader__.load({
     const UPDATE_REFRESH_MS = 30 * 60 * 1000
     const REFRESH_MS = 120000
     const FETCH_TIMEOUT_MS = 20000
+    const SESSION_LIST_MAX_VISIBLE = 5
+    const SESSION_LIST_GAP = 5
+    // Five rows: (0.62em × 1.35 line + 3px bar margin + 3px bar) × 5 + 4 gaps.
+    const SESSION_SCROLL_MAX_HEIGHT = 'calc(4.185em + 50px)'
     const CARD_WIDTH = 264
     const USAGE_URL = 'https://platform.deepseek.com/usage'
 
@@ -536,6 +540,21 @@ window.__ModuleLoader__.load({
         background: var(--dsw-alias-bg-overlay);
         color: var(--dsw-alias-label-primary);
         font-size: .7em;
+      }
+      .dsh-pulse-session-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent) transparent;
+        overscroll-behavior: contain;
+      }
+      .dsh-pulse-session-scroll::-webkit-scrollbar { width: 4px; }
+      .dsh-pulse-session-scroll::-webkit-scrollbar-track { background: transparent; }
+      .dsh-pulse-session-scroll::-webkit-scrollbar-thumb {
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--dsw-alias-label-primary) 28%, transparent);
+      }
+      .dsh-pulse-session-scroll:focus-visible {
+        outline: 2px solid var(--dsw-alias-brand-primary);
+        outline-offset: 2px;
       }
       .dsh-pulse-update {
         display: flex;
@@ -1205,7 +1224,16 @@ window.__ModuleLoader__.load({
         },
         h('span', {
           style: { fontSize: '0.68em', fontWeight: 600, color: 'var(--dsw-alias-label-secondary)' },
-        }, t('workspaceUsageTitle'))),
+        }, t('workspaceUsageTitle')),
+        rows.length > 0
+          ? h('span', {
+            style: {
+              fontSize: '0.58em',
+              color: 'var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary))',
+              fontVariantNumeric: 'tabular-nums',
+            },
+          }, `· ${rows.length}`)
+          : null),
         rows.length === 0
           ? h('div', {
             style: {
@@ -1215,13 +1243,28 @@ window.__ModuleLoader__.load({
               opacity: 0.75,
             },
           }, t('workspaceUsageEmpty'))
-          : rows.map((row) => {
+          : h('div', {
+            className: 'dsh-pulse-session-scroll',
+            'data-no-drag': true,
+            tabIndex: rows.length > SESSION_LIST_MAX_VISIBLE ? 0 : undefined,
+            style: {
+              display: 'flex',
+              flexDirection: 'column',
+              gap: SESSION_LIST_GAP,
+              marginTop: 5,
+              maxHeight: SESSION_SCROLL_MAX_HEIGHT,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              paddingRight: rows.length > SESSION_LIST_MAX_VISIBLE ? 4 : 0,
+              lineHeight: 1.35,
+            },
+          }, rows.map((row) => {
             const tokens = Number(row.tokens) || 0
             const label = String(row.title ?? 'Session')
             return h('div', {
               key: String(row.id ?? label),
               className: 'dsh-pulse-session-card',
-              style: { marginTop: 5 },
+              style: { flex: '0 0 auto' },
             },
             h('div', {
               style: {
@@ -1269,7 +1312,7 @@ window.__ModuleLoader__.load({
                 transition: 'width .5s ease',
               },
             })))
-          }))
+          })))
     }
 
     function UsageHeatmap(props) {
