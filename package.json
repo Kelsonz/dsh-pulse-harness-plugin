@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pulse",
-  "version": "0.5.2",
+  "version": "0.5.9",
   "private": true,
   "type": "module",
   "description": "Floating DeepSeek Pulse card for the DeepSeek Harness Web UI: balance, today's spend and tokens, peak/off-peak countdown, per-model token trend, peak/off-peak split, and a 14-day heatmap.",
@@ -12,6 +12,7 @@
   },
   "files": [
     "index.js",
+    "workspace-usage.js",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -52,7 +53,7 @@
   "license": "MIT",
   "author": "Kelsonz",
   "scripts": {
-    "check": "node --check index.js && node --check client.js && node scripts/check.mjs"
+    "check": "node --check index.js && node --check workspace-usage.js && node --check client.js && node scripts/check.mjs && node scripts/check-workspaces.mjs && node scripts/check-host.mjs && node scripts/check-client.mjs"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.5"

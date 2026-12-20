@@ -20,6 +20,8 @@ window.__ModuleLoader__.load({
     const UPDATE_URL = '/dsh-pulse/update'
     const WORKSPACE_URL = '/dsh-pulse/workspaces'
     const HISTORY_REFRESH_MS = 10 * 60 * 1000
+    const HISTORY_RETRY_MS = 60 * 1000
+    const UPDATE_REFRESH_MS = 30 * 60 * 1000
     const REFRESH_MS = 120000
     const FETCH_TIMEOUT_MS = 20000
     const CARD_WIDTH = 264
@@ -36,7 +38,7 @@ window.__ModuleLoader__.load({
       availableBalance: '可用余额',
       expToPeak: '距峰价',
       expToOffPeak: '距谷价',
-      localOnly: '仅支持本机访问（请用 127.0.0.1 / localhost 打开 Harness）',
+      accessDenied: '无法访问 Pulse 数据（请检查 DSH 登录状态或权限）',
       noDeepSeekUsage: '今日暂无 DeepSeek 平台用量',
       toggleHint: '双击展开 / 收起',
       deepSeekScope: '仅统计 DeepSeek 平台用量',
@@ -53,8 +55,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "总计",
       heatmapAvg: "日均",
       expHeatmapHint: '最近 14 天每日 Token 热力图；格内 B/M/K 表示十亿/百万/千，琥珀=峰时、绿色=谷时，悬停查看当天 tok、成本与谷时占比',
-      workspaceUsageTitle: "今日工作区",
-      workspaceUsageEmpty: "今日暂无工作区用量",
+      workspaceUsageTitle: "今日活跃会话",
+      workspaceUsageEmpty: "今日暂无活跃会话",
       expNoModels: '暂无模型调用数据',
       expUpdated: '更新于',
       updateAvailable: "发现新版本",
@@ -67,6 +69,7 @@ window.__ModuleLoader__.load({
       relHourUnit: "小时",
       relDayUnit: "天",
       relMinuteUnit: '分钟',
+      relSecondUnit: '秒',
       relAgo: '前',
       lastData: '上次数据',
       loading: '读取中…',
@@ -86,7 +89,7 @@ window.__ModuleLoader__.load({
       availableBalance: "Balance",
       expToPeak: 'To peak',
       expToOffPeak: 'To off-peak',
-      localOnly: 'Local access only (open Harness via 127.0.0.1 / localhost)',
+      accessDenied: 'Cannot access Pulse data (check your DSH login or permissions)',
       noDeepSeekUsage: 'No DeepSeek platform usage today',
       toggleHint: 'Double-click to expand or collapse',
       deepSeekScope: 'DeepSeek platform usage only',
@@ -103,8 +106,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Avg",
       expHeatmapHint: 'Daily token heatmap for the last 14 days; B/M/K = billion/million/thousand, amber = peak, green = off-peak; hover a tile for its tokens, cost and off-peak share',
-      workspaceUsageTitle: "Workspaces today",
-      workspaceUsageEmpty: "No workspace usage today",
+      workspaceUsageTitle: "Active sessions today",
+      workspaceUsageEmpty: "No active sessions today",
       expNoModels: 'No model calls yet',
       expUpdated: 'Updated',
       updateAvailable: "Update available",
@@ -117,6 +120,7 @@ window.__ModuleLoader__.load({
       relHourUnit: " hr",
       relDayUnit: " d",
       relMinuteUnit: 'min',
+      relSecondUnit: 's',
       relAgo: ' ago',
       lastData: 'last data',
       loading: 'Loading…',
@@ -136,7 +140,7 @@ window.__ModuleLoader__.load({
       availableBalance: "残高",
       expToPeak: "ピークまで",
       expToOffPeak: "オフピークまで",
-      localOnly: "ローカルアクセスのみ（127.0.0.1 / localhost で Harness を開いてください）",
+      accessDenied: "Pulse データにアクセスできません（DSH のログインまたは権限を確認してください）",
       noDeepSeekUsage: "本日の DeepSeek プラットフォーム使用量はありません",
       toggleHint: "ダブルクリックで展開 / 折りたたみ",
       deepSeekScope: "DeepSeek プラットフォーム使用量のみ",
@@ -153,8 +157,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "合計",
       heatmapAvg: "平均",
       expHeatmapHint: "直近 14 日の日別トークンヒートマップ。B/M/K は十億/百万/千、アンバー=ピーク、緑=オフピーク。タイルにカーソルを合わせるとトークン、コスト、オフピーク率を表示",
-      workspaceUsageTitle: "今日のワークスペース",
-      workspaceUsageEmpty: "今日のワークスペース使用量はありません",
+      workspaceUsageTitle: "今日のアクティブセッション",
+      workspaceUsageEmpty: "今日のアクティブセッションはありません",
       expNoModels: "モデル呼び出しデータはありません",
       expUpdated: "更新",
       updateAvailable: "新しいバージョンがあります",
@@ -167,6 +171,7 @@ window.__ModuleLoader__.load({
       relHourUnit: "時間",
       relDayUnit: "日",
       relMinuteUnit: "分",
+      relSecondUnit: "秒",
       relAgo: "前",
       lastData: "前回データ",
       loading: "読み込み中…",
@@ -186,7 +191,7 @@ window.__ModuleLoader__.load({
       availableBalance: "Saldo",
       expToPeak: "Próximo pico",
       expToOffPeak: "Próximo valle",
-      localOnly: "Solo acceso local (abre Harness con 127.0.0.1 / localhost)",
+      accessDenied: "No se puede acceder a los datos de Pulse (comprueba el inicio de sesión o los permisos de DSH)",
       noDeepSeekUsage: "Hoy no hay uso de la plataforma DeepSeek",
       toggleHint: "Doble clic para expandir o contraer",
       deepSeekScope: "Solo uso de la plataforma DeepSeek",
@@ -203,8 +208,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Prom.",
       expHeatmapHint: "Mapa de calor diario de tokens de los últimos 14 días; B/M/K = mil millones/millones/miles; ámbar = pico, verde = valle; pasa el cursor para ver tokens, coste y proporción de valle",
-      workspaceUsageTitle: "Workspaces hoy",
-      workspaceUsageEmpty: "Sin uso por workspace hoy",
+      workspaceUsageTitle: "Sesiones activas hoy",
+      workspaceUsageEmpty: "No hay sesiones activas hoy",
       expNoModels: "Aún no hay llamadas a modelos",
       expUpdated: "Actualizado",
       updateAvailable: "Actualización disponible",
@@ -217,6 +222,7 @@ window.__ModuleLoader__.load({
       relHourUnit: " h",
       relDayUnit: " d",
       relMinuteUnit: " min",
+      relSecondUnit: "s",
       relAgo: " atrás",
       lastData: "últimos datos",
       loading: "Cargando…",
@@ -236,7 +242,7 @@ window.__ModuleLoader__.load({
       availableBalance: "Solde",
       expToPeak: "Prochain plein",
       expToOffPeak: "Prochain creux",
-      localOnly: "Accès local uniquement (ouvrez Harness via 127.0.0.1 / localhost)",
+      accessDenied: "Impossible d’accéder aux données Pulse (vérifiez votre connexion ou vos autorisations DSH)",
       noDeepSeekUsage: "Aucune utilisation de la plateforme DeepSeek aujourd'hui",
       toggleHint: "Double-cliquez pour développer / réduire",
       deepSeekScope: "Utilisation de la plateforme DeepSeek uniquement",
@@ -253,8 +259,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Moy.",
       expHeatmapHint: "Carte de chaleur quotidienne des tokens sur 14 jours ; B/M/K = milliards/millions/milliers, ambre = heure pleine, vert = heure creuse ; survolez une case pour voir les tokens, le coût et la part des heures creuses",
-      workspaceUsageTitle: "Espaces aujourd'hui",
-      workspaceUsageEmpty: "Aucune utilisation par espace aujourd'hui",
+      workspaceUsageTitle: "Sessions actives aujourd’hui",
+      workspaceUsageEmpty: "Aucune session active aujourd’hui",
       expNoModels: "Aucun appel de modèle pour l'instant",
       expUpdated: "Mis à jour",
       updateAvailable: "Mise à jour disponible",
@@ -267,6 +273,7 @@ window.__ModuleLoader__.load({
       relHourUnit: " h",
       relDayUnit: " j",
       relMinuteUnit: " min",
+      relSecondUnit: "s",
       relAgo: " auparavant",
       lastData: "dernières données",
       loading: "Chargement…",
@@ -286,7 +293,7 @@ window.__ModuleLoader__.load({
       availableBalance: "Guthaben",
       expToPeak: "Bis Hauptzeit",
       expToOffPeak: "Bis Nebenzeit",
-      localOnly: "Nur lokaler Zugriff (Harness über 127.0.0.1 / localhost öffnen)",
+      accessDenied: "Kein Zugriff auf die Pulse-Daten (DSH-Anmeldung oder Berechtigungen prüfen)",
       noDeepSeekUsage: "Heute keine DeepSeek-Plattformnutzung",
       toggleHint: "Doppelklick zum Ein-/Ausklappen",
       deepSeekScope: "Nur DeepSeek-Plattformnutzung",
@@ -303,8 +310,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Gesamt",
       heatmapAvg: "Ø",
       expHeatmapHint: "Tägliche Token-Heatmap der letzten 14 Tage; B/M/K = Milliarden/Millionen/Tausend, Bernstein = Hauptzeit, Grün = Nebenzeit; für Details zur Kachel zeigen",
-      workspaceUsageTitle: "Arbeitsbereiche heute",
-      workspaceUsageEmpty: "Heute keine Arbeitsbereich-Nutzung",
+      workspaceUsageTitle: "Heute aktive Sitzungen",
+      workspaceUsageEmpty: "Heute keine aktiven Sitzungen",
       expNoModels: "Noch keine Modellaufrufe",
       expUpdated: "Aktualisiert",
       updateAvailable: "Update verfügbar",
@@ -317,6 +324,7 @@ window.__ModuleLoader__.load({
       relHourUnit: " Std.",
       relDayUnit: " T.",
       relMinuteUnit: " Min.",
+      relSecondUnit: "s",
       relAgo: " zuvor",
       lastData: "letzte Daten",
       loading: "Wird geladen…",
@@ -336,7 +344,7 @@ window.__ModuleLoader__.load({
       availableBalance: "Баланс",
       expToPeak: "До пика",
       expToOffPeak: "До непика",
-      localOnly: "Только локальный доступ (откройте Harness через 127.0.0.1 / localhost)",
+      accessDenied: "Нет доступа к данным Pulse (проверьте вход или права в DSH)",
       noDeepSeekUsage: "Сегодня нет использования платформы DeepSeek",
       toggleHint: "Двойной щелчок — развернуть / свернуть",
       deepSeekScope: "Только использование платформы DeepSeek",
@@ -353,8 +361,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Всего",
       heatmapAvg: "Сред.",
       expHeatmapHint: "Ежедневная тепловая карта токенов за 14 дней; B/M/K = миллиарды/миллионы/тысячи, янтарный = пик, зелёный = непик; наведите на ячейку для токенов, стоимости и доли непика",
-      workspaceUsageTitle: "Рабочие области",
-      workspaceUsageEmpty: "Сегодня нет использования по рабочим областям",
+      workspaceUsageTitle: "Активные сессии сегодня",
+      workspaceUsageEmpty: "Сегодня нет активных сессий",
       expNoModels: "Вызовов моделей пока нет",
       expUpdated: "Обновлено",
       updateAvailable: "Доступно обновление",
@@ -367,6 +375,7 @@ window.__ModuleLoader__.load({
       relHourUnit: " ч",
       relDayUnit: " д",
       relMinuteUnit: " мин",
+      relSecondUnit: "с",
       relAgo: " назад",
       lastData: "последние данные",
       loading: "Загрузка…",
@@ -386,7 +395,7 @@ window.__ModuleLoader__.load({
       availableBalance: "Saldo",
       expToPeak: "Até o pico",
       expToOffPeak: "Até fora de pico",
-      localOnly: "Apenas acesso local (abra o Harness via 127.0.0.1 / localhost)",
+      accessDenied: "Não é possível acessar os dados do Pulse (verifique o login ou as permissões do DSH)",
       noDeepSeekUsage: "Nenhum uso da plataforma DeepSeek hoje",
       toggleHint: "Clique duas vezes para expandir / recolher",
       deepSeekScope: "Somente uso da plataforma DeepSeek",
@@ -403,8 +412,8 @@ window.__ModuleLoader__.load({
       heatmapTotal: "Total",
       heatmapAvg: "Méd.",
       expHeatmapHint: "Mapa de calor diário de tokens dos últimos 14 dias; B/M/K = bilhões/milhões/milhares, âmbar = pico, verde = fora de pico; passe o mouse para ver tokens, custo e proporção fora de pico",
-      workspaceUsageTitle: "Workspaces hoje",
-      workspaceUsageEmpty: "Nenhum uso por workspace hoje",
+      workspaceUsageTitle: "Sessões ativas hoje",
+      workspaceUsageEmpty: "Nenhuma sessão ativa hoje",
       expNoModels: "Ainda não há chamadas de modelo",
       expUpdated: "Atualizado",
       updateAvailable: "Atualização disponível",
@@ -417,6 +426,7 @@ window.__ModuleLoader__.load({
       relHourUnit: " h",
       relDayUnit: " d",
       relMinuteUnit: " min",
+      relSecondUnit: "s",
       relAgo: " atrás",
       lastData: "últimos dados",
       loading: "Carregando…",
@@ -500,6 +510,33 @@ window.__ModuleLoader__.load({
       .dsh-pulse-refresh:disabled { opacity: .35; cursor: default; }
       .dsh-pulse-refresh[data-spinning="true"] svg { animation: dsh-pulse-spin .9s linear infinite; }
       @keyframes dsh-pulse-spin { to { transform: rotate(360deg); } }
+      .dsh-pulse-toggle {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .dsh-pulse-toggle:focus-visible {
+        top: 6px;
+        right: 8px;
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 2px 6px;
+        overflow: visible;
+        clip: auto;
+        z-index: 5;
+        border: .5px solid var(--dsw-alias-border-l2);
+        border-radius: 6px;
+        background: var(--dsw-alias-bg-overlay);
+        color: var(--dsw-alias-label-primary);
+        font-size: .7em;
+      }
       .dsh-pulse-update {
         display: flex;
         align-items: center;
@@ -660,15 +697,18 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function compactRemainingText(remaining) {
+    function compactRemainingText(remaining, t) {
+      const days = t('relDayUnit').trim()
+      const hoursUnit = t('relHourUnit').trim()
+      const minutesUnit = t('relMinuteUnit').trim()
       if (remaining >= 86400000) {
-        const days = Math.floor(remaining / 86400000)
+        const dayCount = Math.floor(remaining / 86400000)
         const hours = Math.floor((remaining % 86400000) / 3600000)
-        return `${days}d ${hours}h`
+        return `${dayCount}${days} ${hours}${hoursUnit}`
       }
-      if (remaining >= 3600000) return `${Math.floor(remaining / 3600000)}h`
-      if (remaining >= 60000) return `${Math.max(1, Math.floor(remaining / 60000))}min`
-      return `${Math.max(0, Math.floor(remaining / 1000))}s`
+      if (remaining >= 3600000) return `${Math.floor(remaining / 3600000)}${hoursUnit}`
+      if (remaining >= 60000) return `${Math.max(1, Math.floor(remaining / 60000))}${minutesUnit}`
+      return `${Math.max(0, Math.floor(remaining / 1000))}${t('relSecondUnit')}`
     }
 
     function relativeTime(ms, now, t) {
@@ -680,13 +720,15 @@ window.__ModuleLoader__.load({
       return `${Math.floor(hours / 24)}${t('relDayUnit')}${t('relAgo')}`
     }
 
-    function preciseCountdown(remaining) {
+    function preciseCountdown(remaining, t) {
       const total = Math.max(0, Math.ceil(remaining / 1000))
       const days = Math.floor(total / 86400)
       const hours = String(Math.floor((total % 86400) / 3600)).padStart(2, '0')
       const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
       const seconds = String(total % 60).padStart(2, '0')
-      return days > 0 ? `${days}d ${hours}:${minutes}:${seconds}` : `${hours}:${minutes}:${seconds}`
+      return days > 0
+        ? `${days}${t('relDayUnit').trim()} ${hours}:${minutes}:${seconds}`
+        : `${hours}:${minutes}:${seconds}`
     }
 
     // ---------------------------------------------------------------- format
@@ -707,12 +749,12 @@ window.__ModuleLoader__.load({
       if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
       const abs = Math.abs(value)
       if (abs < 1000) return `${symbol}${formatMoney(value)}`
-      const units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
+      const units = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
       for (let index = 0; index < units.length; index += 1) {
         const [size, unit] = units[index]
         if (abs < size) continue
         let scaled = value / size
-        if (Math.abs(Number(scaled.toFixed(2))) >= 1000 && index > 0) {
+        if (Math.abs(Number(scaled.toPrecision(4))) >= 1000 && index > 0) {
           const [largerSize, largerUnit] = units[index - 1]
           scaled = value / largerSize
           return `${symbol}${compactMoneyText(scaled)}${largerUnit}`
@@ -725,9 +767,8 @@ window.__ModuleLoader__.load({
     function formatTokens(value) {
       const tokens = Number(value)
       if (!Number.isFinite(tokens) || tokens <= 0) return '0'
-      if (tokens >= 1e9) return `${(tokens / 1e9).toFixed(2)}B`
-      if (tokens >= 999_995_000) return `${(tokens / 1e9).toFixed(2)}B`
-      if (tokens >= 1e6) return `${(tokens / 1e6).toFixed(1)}M`
+      if (tokens >= 999_950_000_000) return `${(tokens / 1e12).toFixed(2)}T`
+      if (tokens >= 999_950_000) return `${(tokens / 1e9).toFixed(2)}B`
       if (tokens >= 999_950) return `${(tokens / 1e6).toFixed(1)}M`
       if (tokens >= 1e3) return `${(tokens / 1e3).toFixed(1)}K`
       return String(Math.round(tokens))
@@ -752,10 +793,18 @@ window.__ModuleLoader__.load({
         case 'rate-limited': return t('rateLimited')
         case 'account-unavailable': return t('accountUnavailable')
         case 'invalid-response': return t('invalidResponse')
-        case 'forbidden': return t('localOnly')
+        case 'forbidden': return t('accessDenied')
         case 'plugin-unavailable': return t('pluginUnavailable')
         default: return t('server')
       }
+    }
+
+    function httpErrorCode(response) {
+      if (response.status === 401) return 'unauthorized'
+      if (response.status === 403) return 'forbidden'
+      if (response.status === 429) return 'rate-limited'
+      if (response.status >= 500) return 'server'
+      return 'plugin-unavailable'
     }
 
     // ---------------------------------------------------------------- storage
@@ -1124,9 +1173,27 @@ window.__ModuleLoader__.load({
       const t = props.t
       const usage = props.usage
       if (usage?.unavailable === true) return null
-      const rows = (Array.isArray(usage?.workspaces) ? usage.workspaces : [])
-        .filter(row => row !== null && typeof row === 'object' && Number(row.tokens) > 0)
-        .sort((left, right) => Number(right.tokens) - Number(left.tokens))
+      const rows = []
+      for (const workspace of Array.isArray(usage?.workspaces) ? usage.workspaces : []) {
+        if (workspace === null || typeof workspace !== 'object') continue
+        const sessions = Array.isArray(workspace.sessions) ? workspace.sessions : []
+        if (sessions.length === 0) {
+          const tokens = Number(workspace.tokens) || 0
+          if (tokens > 0) rows.push({ id: workspace.id ?? workspace.title, title: workspace.title ?? 'Workspace', tokens })
+          continue
+        }
+        for (const session of sessions) {
+          if (session === null || typeof session !== 'object') continue
+          const tokens = Number(session.tokens) || 0
+          if (tokens <= 0) continue
+          rows.push({
+            id: session.id ?? session.title,
+            title: session.title ?? session.id ?? 'Session',
+            tokens,
+          })
+        }
+      }
+      rows.sort((left, right) => right.tokens - left.tokens)
       const max = Math.max(1, ...rows.map(row => Number(row.tokens) || 0))
       return h('div', { style: { marginTop: 8 } },
         h('div', {
@@ -1148,62 +1215,68 @@ window.__ModuleLoader__.load({
               opacity: 0.75,
             },
           }, t('workspaceUsageEmpty'))
-          : rows.map(row => h('div', {
-            key: String(row.id ?? row.title),
-            style: { marginTop: 5 },
-          },
-          h('div', {
-            style: {
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr) auto',
-              columnGap: 6,
-              alignItems: 'baseline',
+          : rows.map((row) => {
+            const tokens = Number(row.tokens) || 0
+            const label = String(row.title ?? 'Session')
+            return h('div', {
+              key: String(row.id ?? label),
+              className: 'dsh-pulse-session-card',
+              style: { marginTop: 5 },
             },
-          },
-          h('span', {
-            title: String(row.title ?? ''),
-            style: {
-              fontSize: '0.62em',
-              color: 'var(--dsw-alias-label-secondary)',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+            h('div', {
+              style: {
+                display: 'grid',
+                gridTemplateColumns: 'minmax(0, 1fr) auto',
+                columnGap: 6,
+                alignItems: 'baseline',
+              },
             },
-          }, String(row.title ?? 'Workspace')),
-          h('span', {
-            style: {
-              fontSize: '0.62em',
-              fontWeight: 600,
-              color: 'var(--dsw-alias-label-primary)',
-              fontVariantNumeric: 'tabular-nums',
-              whiteSpace: 'nowrap',
+            h('span', {
+              title: label,
+              style: {
+                fontSize: '0.62em',
+                color: 'var(--dsw-alias-label-secondary)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              },
+            }, label),
+            h('span', {
+              style: {
+                fontSize: '0.62em',
+                fontWeight: 600,
+                color: 'var(--dsw-alias-label-primary)',
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              },
+            }, `${formatTokens(tokens)} tok`)),
+            h('div', {
+              style: {
+                height: 3,
+                marginTop: 3,
+                borderRadius: 2,
+                overflow: 'hidden',
+                background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent)',
+              },
             },
-          }, `${formatTokens(Number(row.tokens) || 0)} tok`)),
-          h('div', {
-            style: {
-              height: 3,
-              marginTop: 3,
-              borderRadius: 2,
-              overflow: 'hidden',
-              background: 'color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent)',
-            },
-          },
-          h('div', {
-            style: {
-              width: `${Math.max(4, (Number(row.tokens) || 0) / max * 100)}%`,
-              height: '100%',
-              borderRadius: 2,
-              background: 'linear-gradient(90deg, var(--dsw-alias-brand-primary), var(--dsw-alias-state-success-primary))',
-              opacity: 0.8,
-              transition: 'width .5s ease',
-            },
-          })))))
+            h('div', {
+              style: {
+                width: `${Math.max(4, tokens / max * 100)}%`,
+                height: '100%',
+                borderRadius: 2,
+                background: 'linear-gradient(90deg, var(--dsw-alias-brand-primary), var(--dsw-alias-state-success-primary))',
+                opacity: 0.8,
+                transition: 'width .5s ease',
+              },
+            })))
+          }))
     }
 
     function UsageHeatmap(props) {
       const days = Array.isArray(props.days) ? props.days : []
       const t = props.t
       const symbol = props.symbol
+      const costUnavailable = props.costUnavailable === true
       const [active, setActive] = React.useState(() => days.length - 1)
       const rows = React.useMemo(() => days.map((day) => {
         const parts = String(day.dayKey).split('-').map(Number)
@@ -1225,6 +1298,7 @@ window.__ModuleLoader__.load({
           day,
           tokens,
           unit,
+          failed: day.failed === true,
           share: total > 0 ? peak / total : 0,
           weekend: weekday === 0 || weekday === 6,
           label: `${String(month).padStart(2, '0')}/${String(date).padStart(2, '0')}`,
@@ -1239,10 +1313,11 @@ window.__ModuleLoader__.load({
         [rows],
       )
       const logMax = Math.log1p(max)
-      const totalTokens = rows.reduce((sum, row) => sum + row.tokens, 0)
-      const totalCost = rows.reduce((sum, row) => sum + (Number(row.day.cost) || 0), 0)
-      const avgTokens = rows.length > 0 ? totalTokens / rows.length : 0
-      const avgCost = rows.length > 0 ? totalCost / rows.length : 0
+      const availableRows = rows.filter(row => !row.failed)
+      const totalTokens = availableRows.reduce((sum, row) => sum + row.tokens, 0)
+      const totalCost = availableRows.reduce((sum, row) => sum + (Number(row.day.cost) || 0), 0)
+      const avgTokens = availableRows.length > 0 ? totalTokens / availableRows.length : 0
+      const avgCost = availableRows.length > 0 ? totalCost / availableRows.length : 0
       const [showAvg, setShowAvg] = React.useState(false)
       React.useEffect(() => {
         const timer = window.setInterval(() => setShowAvg((value) => !value), 5000)
@@ -1250,49 +1325,44 @@ window.__ModuleLoader__.load({
       }, [])
       const activeRow = rows[Math.max(0, Math.min(active, rows.length - 1))] ?? null
 
-      const metricLayers = [
-        { active: !showAvg, avg: false },
-        { active: showAvg, avg: true },
-      ].map(({ active, avg }) => h('span', {
-        key: avg ? 'avg' : 'total',
-        'aria-hidden': active ? undefined : 'true',
-        style: {
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          display: 'flex',
-          alignItems: 'baseline',
-          gap: '0.35em',
-          opacity: active ? 1 : 0,
-          transition: 'opacity 320ms ease',
-          pointerEvents: 'none',
-        },
-      },
-      h('span', {
-        style: {
-          minWidth: '2.8em',
-          color: 'var(--dsw-alias-label-secondary)',
-        },
-      }, t(avg ? 'heatmapAvg' : 'heatmapTotal')),
-      h('span', {
-        style: {
-          minWidth: '4.6em',
-          textAlign: 'right',
-          color: 'var(--dsw-alias-brand-primary)',
-          fontWeight: 600,
-        },
-      }, formatCompactMoney(avg ? avgCost : totalCost, symbol)),
-      h('span', {
-        style: {
-          minWidth: '6.4em',
-          color: 'var(--dsw-alias-label-secondary)',
-        },
-      }, `· ${formatTokens(avg ? avgTokens : totalTokens)} tok`)))
+      const metricLayers = [false, true].flatMap((avg) => {
+        const active = showAvg === avg
+        const hidden = active ? undefined : 'true'
+        const fade = { opacity: active ? 1 : 0, transition: 'opacity 320ms ease' }
+        return [
+          h('span', {
+            key: avg ? 'avg-label' : 'total-label',
+            'aria-hidden': hidden,
+            style: { ...fade, gridColumn: 1, gridRow: 1, color: 'var(--dsw-alias-label-secondary)' },
+          }, t(avg ? 'heatmapAvg' : 'heatmapTotal')),
+          h('span', {
+            key: avg ? 'avg-value' : 'total-value',
+            'aria-hidden': hidden,
+            style: {
+              ...fade,
+              gridColumn: 2,
+              gridRow: 1,
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: '0.35em',
+            },
+          },
+          h('span', {
+            style: { color: 'var(--dsw-alias-brand-primary)', fontWeight: 600 },
+          }, costUnavailable ? '—' : formatCompactMoney(avg ? avgCost : totalCost, symbol)),
+          h('span', {
+            style: { color: 'var(--dsw-alias-label-secondary)' },
+          }, `· ${formatTokens(avg ? avgTokens : totalTokens)} tok`)),
+        ]
+      })
 
       return h('div', { style: { marginTop: 8 }, title: t('expHeatmapHint') },
         h('div', {
           style: {
-            position: 'relative',
+            display: 'grid',
+            gridTemplateColumns: 'max-content max-content',
+            columnGap: '0.35em',
+            alignItems: 'baseline',
             height: '1.6em',
             fontSize: '0.68em',
             fontVariantNumeric: 'tabular-nums',
@@ -1300,6 +1370,15 @@ window.__ModuleLoader__.load({
             cursor: 'pointer',
           },
           title: `${t('heatmapTotal')} / ${t('heatmapAvg')}`,
+          role: 'button',
+          tabIndex: 0,
+          'aria-label': `${t('heatmapTotal')} / ${t('heatmapAvg')}`,
+          'aria-pressed': showAvg,
+          onKeyDown: (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            setShowAvg((value) => !value)
+          },
           onClick: () => setShowAvg((value) => !value),
         }, metricLayers),
         h('div', {
@@ -1322,6 +1401,9 @@ window.__ModuleLoader__.load({
           return h('div', {
             key: row.day.dayKey,
             onMouseEnter: () => setActive(index),
+            onFocus: () => setActive(index),
+            tabIndex: 0,
+            'aria-label': `${row.label}: ${formatTokens(row.tokens)} tok, ${symbol}${formatMoney(row.day.cost ?? 0)}`,
             style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 },
           },
           h('div', {
@@ -1384,7 +1466,7 @@ window.__ModuleLoader__.load({
           }, activeRow.label),
           h('span', {
             style: { color: 'var(--dsw-alias-brand-primary)', fontVariantNumeric: 'tabular-nums' },
-          }, `${symbol}${formatMoney(activeRow.day.cost ?? 0)}`),
+          }, costUnavailable ? '—' : `${symbol}${formatMoney(activeRow.day.cost ?? 0)}`),
           h('span', { style: { fontVariantNumeric: 'tabular-nums' } },
             `${formatTokens(activeRow.tokens)} tok`),
           h('span', { style: { flex: 1 } }),
@@ -1403,6 +1485,8 @@ window.__ModuleLoader__.load({
       const [snapshot, setSnapshot] = React.useState(null)
       const [history, setHistory] = React.useState(null)
       const historyFetchedAt = React.useRef(0)
+      const [historyIssue, setHistoryIssue] = React.useState(null)
+      const [historyCostUnavailable, setHistoryCostUnavailable] = React.useState(false)
       const [error, setError] = React.useState(null)
       const [updateInfo, setUpdateInfo] = React.useState(null)
       const [workspaceUsage, setWorkspaceUsage] = React.useState(null)
@@ -1419,11 +1503,35 @@ window.__ModuleLoader__.load({
       const positionRef = React.useRef(position)
       const dragRef = React.useRef(null)
       const lastTapRef = React.useRef(null)
-      const refreshRef = React.useRef({ state: null, history: null })
+      const refreshRef = React.useRef({ state: null, history: null, workspaces: null, update: null })
       const [refreshing, setRefreshing] = React.useState(false)
       const [balanceBump, setBalanceBump] = React.useState(0)
       const lastBalanceRef = React.useRef(null)
       const [dragging, setDragging] = React.useState(false)
+      const [accountVersion, setAccountVersion] = React.useState(null)
+      const accountVersionRef = React.useRef(null)
+      const stateSeqRef = React.useRef(0)
+      const historySeqRef = React.useRef(0)
+      const workspaceSeqRef = React.useRef(0)
+      const todayKey = dateKey(beijingParts(now))
+      const lastDayRef = React.useRef(todayKey)
+
+      const adoptAccountVersion = React.useCallback((version) => {
+        if (typeof version !== 'number' || !Number.isFinite(version)) return
+        const previous = accountVersionRef.current
+        if (previous === version) return
+        accountVersionRef.current = version
+        if (previous === null) return
+        historySeqRef.current += 1
+        workspaceSeqRef.current += 1
+        historyFetchedAt.current = 0
+        setSnapshot(null)
+        setHistory(null)
+        setHistoryIssue(null)
+        setHistoryCostUnavailable(false)
+        setWorkspaceUsage(null)
+        setAccountVersion(version)
+      }, [])
 
       React.useEffect(() => { positionRef.current = position }, [position])
 
@@ -1449,10 +1557,19 @@ window.__ModuleLoader__.load({
             // Version checks are best-effort and stay silent.
           }
         }
-        const timer = window.setTimeout(() => { void check() }, 2500)
+        const firstTimer = window.setTimeout(() => { void check() }, 2500)
+        const timer = window.setInterval(() => { void check() }, UPDATE_REFRESH_MS)
+        const onVisible = () => {
+          if (document.visibilityState === 'visible') void check()
+        }
+        refreshRef.current.update = () => check()
+        document.addEventListener('visibilitychange', onVisible)
         return () => {
           cancelled = true
-          window.clearTimeout(timer)
+          window.clearTimeout(firstTimer)
+          window.clearInterval(timer)
+          document.removeEventListener('visibilitychange', onVisible)
+          refreshRef.current.update = null
         }
       }, [])
 
@@ -1469,39 +1586,42 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         let alive = true
         const load = async (force = false) => {
+          const seq = ++stateSeqRef.current
           try {
             const response = await fetch(force ? `${STATE_URL}?refresh=1` : STATE_URL, {
               cache: 'no-store',
               signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
             })
-            if (!alive) return
-            if (!response.ok) {
-              setError('plugin-unavailable')
+            let body = null
+            if ((response.headers.get('content-type') ?? '').includes('application/json')) {
+              try {
+                body = await response.json()
+              } catch {
+                body = null
+              }
+            }
+            if (!alive || seq !== stateSeqRef.current) return
+            if (body === null || typeof body !== 'object') {
+              setError(httpErrorCode(response))
               return
             }
-            const contentType = response.headers.get('content-type') ?? ''
-            if (!contentType.includes('application/json')) {
-              setError('plugin-unavailable')
-              return
-            }
-            const body = await response.json()
-            if (!alive) return
-            if (body !== null && body.ok === true && body.data) {
+            adoptAccountVersion(body.accountVersion)
+            if (body.ok === true && body.data) {
               setSnapshot(body.data)
               setError(null)
             } else {
-              setError(body?.error?.code ?? 'server')
+              setError(body?.error?.code ?? (response.ok ? 'server' : httpErrorCode(response)))
               if (body?.stale) setSnapshot(body.stale)
             }
           } catch {
-            if (alive) setError('network')
+            if (alive && seq === stateSeqRef.current) setError('network')
           }
         }
         refreshRef.current.state = () => load(true)
-        load()
-        const timer = window.setInterval(load, REFRESH_MS)
+        void load()
+        const timer = window.setInterval(() => { void load() }, REFRESH_MS)
         const onVisible = () => {
-          if (document.visibilityState === 'visible') load()
+          if (document.visibilityState === 'visible') void load()
         }
         document.addEventListener('visibilitychange', onVisible)
         return () => {
@@ -1510,52 +1630,94 @@ window.__ModuleLoader__.load({
           window.clearInterval(timer)
           document.removeEventListener('visibilitychange', onVisible)
         }
-      }, [])
+      }, [adoptAccountVersion])
 
       React.useEffect(() => {
         if (collapsed) return undefined
         let alive = true
+        let retryTimer = null
+        const clearRetry = () => {
+          if (retryTimer === null) return
+          window.clearTimeout(retryTimer)
+          retryTimer = null
+        }
+        const scheduleRetry = () => {
+          if (!alive) return
+          clearRetry()
+          retryTimer = window.setTimeout(() => {
+            retryTimer = null
+            void loadHistory()
+          }, HISTORY_RETRY_MS)
+        }
         const loadHistory = async (force = false) => {
+          const seq = ++historySeqRef.current
+          clearRetry()
           try {
             const response = await fetch(force ? `${HISTORY_URL}?refresh=1` : HISTORY_URL, {
               cache: 'no-store',
               signal: AbortSignal.timeout(45000),
             })
-            const body = await response.json()
-            if (!alive) return
-            if (body !== null && body.ok === true && Array.isArray(body.days)) {
-              setHistory(body.days)
-              historyFetchedAt.current = Date.now()
+            let body = null
+            try {
+              body = await response.json()
+            } catch {
+              body = null
+            }
+            if (!alive || seq !== historySeqRef.current) return
+            if (!response.ok || body === null || body.ok !== true || !Array.isArray(body.days)) {
+              setHistoryIssue(body?.error?.code ?? (response.ok ? 'server' : httpErrorCode(response)))
+              scheduleRetry()
+              return
+            }
+            setHistory(body.days)
+            historyFetchedAt.current = Date.now()
+            setHistoryCostUnavailable(body.costUnavailable === true)
+            if (body.partial === true) {
+              setHistoryIssue(body.partialError ?? 'network')
+              scheduleRetry()
+            } else {
+              setHistoryIssue(null)
+              clearRetry()
             }
           } catch {
-            if (alive) historyFetchedAt.current = Date.now()
+            if (!alive || seq !== historySeqRef.current) return
+            setHistoryIssue('network')
+            scheduleRetry()
           }
         }
         refreshRef.current.history = () => loadHistory(true)
-        if (history === null || Date.now() - historyFetchedAt.current >= HISTORY_REFRESH_MS) {
-          loadHistory()
+        if (history === null
+          || historyIssue !== null
+          || Date.now() - historyFetchedAt.current >= HISTORY_REFRESH_MS) {
+          void loadHistory()
         }
-        const timer = window.setInterval(loadHistory, HISTORY_REFRESH_MS)
+        const timer = window.setInterval(() => { void loadHistory() }, HISTORY_REFRESH_MS)
         return () => {
           alive = false
+          clearRetry()
           refreshRef.current.history = null
           window.clearInterval(timer)
         }
-      }, [collapsed])
+      }, [collapsed, accountVersion])
 
       React.useEffect(() => {
         if (collapsed) return undefined
         let alive = true
         const load = async (force = false) => {
+          const seq = ++workspaceSeqRef.current
           try {
             const response = await fetch(force ? `${WORKSPACE_URL}?refresh=1` : WORKSPACE_URL, {
               cache: 'no-store',
               signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
             })
-            if (!alive || !response.ok) return
-            const body = await response.json()
-            if (!alive) return
-            if (body?.ok === true && Array.isArray(body.workspaces)) {
+            let body = null
+            try {
+              body = await response.json()
+            } catch {
+              body = null
+            }
+            if (!alive || seq !== workspaceSeqRef.current) return
+            if (response.ok && body?.ok === true && Array.isArray(body.workspaces)) {
               setWorkspaceUsage(body)
             }
           } catch {
@@ -1570,7 +1732,7 @@ window.__ModuleLoader__.load({
           refreshRef.current.workspaces = null
           window.clearInterval(timer)
         }
-      }, [collapsed])
+      }, [collapsed, accountVersion])
 
       React.useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -1599,10 +1761,36 @@ window.__ModuleLoader__.load({
           if (next.left !== current.left || next.top !== current.top) {
             positionRef.current = next
             setPosition(next)
+            writeStored(STORAGE_POS, next)
           }
         }
         window.addEventListener('resize', onResize)
         return () => window.removeEventListener('resize', onResize)
+      }, [])
+
+      React.useEffect(() => {
+        const root = rootRef.current
+        if (root === null || typeof window.ResizeObserver !== 'function') return undefined
+        let frame = null
+        const observer = new window.ResizeObserver(() => {
+          if (frame !== null) return
+          frame = window.requestAnimationFrame(() => {
+            frame = null
+            const current = positionRef.current
+            if (current === null) return
+            const next = boundedPosition(current.left, current.top, root)
+            if (next.left !== current.left || next.top !== current.top) {
+              positionRef.current = next
+              setPosition(next)
+              writeStored(STORAGE_POS, next)
+            }
+          })
+        })
+        observer.observe(root)
+        return () => {
+          if (frame !== null) window.cancelAnimationFrame(frame)
+          observer.disconnect()
+        }
       }, [])
 
       const toggleCollapsed = React.useCallback(() => {
@@ -1620,6 +1808,7 @@ window.__ModuleLoader__.load({
         if (typeof actions.state === 'function') tasks.push(actions.state())
         if (!collapsed && typeof actions.history === 'function') tasks.push(actions.history())
         if (!collapsed && typeof actions.workspaces === 'function') tasks.push(actions.workspaces())
+        if (typeof actions.update === 'function') void actions.update()
         if (tasks.length === 0) return
         setRefreshing(true)
         setNow(Date.now())
@@ -1629,6 +1818,23 @@ window.__ModuleLoader__.load({
           setRefreshing(false)
         }
       }, [collapsed, refreshing])
+
+      React.useEffect(() => {
+        if (lastDayRef.current === todayKey) return
+        lastDayRef.current = todayKey
+        setSnapshot(null)
+        setHistory(null)
+        setHistoryIssue(null)
+        setHistoryCostUnavailable(false)
+        setWorkspaceUsage(null)
+        setError(null)
+        historyFetchedAt.current = 0
+        void refreshRef.current.state?.()
+        if (!collapsed) {
+          void refreshRef.current.history?.()
+          void refreshRef.current.workspaces?.()
+        }
+      }, [todayKey, collapsed])
 
       const openUsagePage = React.useCallback(() => {
         const url = snapshot?.usageUrl ?? USAGE_URL
@@ -1705,30 +1911,34 @@ window.__ModuleLoader__.load({
       const peak = state.peak
       const symbol = currencySymbol(snapshot?.currency)
       const hasData = snapshot !== null
+      const hasTodayData = hasData
+        && (typeof snapshot.dayKey === 'string'
+          ? snapshot.dayKey === todayKey
+          : Number.isFinite(Number(snapshot.updatedAt))
+            && dateKey(beijingParts(Number(snapshot.updatedAt))) === todayKey)
       const stale = hasData && error !== null
       const balanceValue = hasData ? formatMoney(snapshot.balance) : '—'
       const balanceText = hasData ? formatCompactMoney(snapshot.balance, symbol) : '—'
       const balanceSecondaryFontSize = '1em'
-      const costValue = hasData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
-      const costText = hasData ? formatCompactMoney(snapshot.today?.cost ?? 0, symbol) : '—'
-      const tokensValue = hasData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
-      const noDeepSeekUsage = hasData
+      const costValue = hasTodayData ? formatMoney(snapshot.today?.cost ?? 0) : '—'
+      const costText = hasTodayData ? formatCompactMoney(snapshot.today?.cost ?? 0, symbol) : '—'
+      const tokensValue = hasTodayData ? formatTokens(snapshot.today?.tokens ?? 0) : '—'
+      const noDeepSeekUsage = hasTodayData
         && (Number(snapshot.today?.tokens) || 0) === 0
         && (Number(snapshot.today?.cost) || 0) === 0
-      const nowParts = beijingParts(now)
-      const todayKey = `${nowParts.year}-${String(nowParts.month).padStart(2, '0')}-${String(nowParts.day).padStart(2, '0')}`
       const heatmapDays = history === null
         ? null
         : (() => {
-          const next = history.map((day) => (day.dayKey === todayKey
+          const next = history.map((day) => (hasTodayData && day.dayKey === todayKey
             ? {
               ...day,
               tokens: Number(snapshot?.today?.tokens) || 0,
               cost: Number(snapshot?.today?.cost) || 0,
               hourlyTokens: Array.isArray(snapshot?.hourlyTokens) ? snapshot.hourlyTokens : [],
+              failed: false,
             }
             : day))
-          if (hasData && !next.some((day) => day.dayKey === todayKey)) {
+          if (hasTodayData && !next.some((day) => day.dayKey === todayKey)) {
             next.push({
               dayKey: todayKey,
               tokens: Number(snapshot?.today?.tokens) || 0,
@@ -1740,7 +1950,7 @@ window.__ModuleLoader__.load({
           return next
         })()
       const peakFlags = hourPeakFlags(now)
-      const modelSeries = hasData
+      const modelSeries = hasTodayData
         ? (Array.isArray(snapshot.hourlyModels) && snapshot.hourlyModels.length > 0
           ? snapshot.hourlyModels
           : [{ model: 'all', hourlyTokens: snapshot.hourlyTokens ?? [] }])
@@ -1755,13 +1965,13 @@ window.__ModuleLoader__.load({
           if (peakFlags[hour]) chartPeakTotal += value
         }
       }
-      const hasChartData = hasData && chartTotal > 0
+      const hasChartData = hasTodayData && chartTotal > 0
       const offPeakShareText = chartTotal > 0
         ? `${Math.round(((chartTotal - chartPeakTotal) / chartTotal) * 100)}%`
         : '—'
 
-      const hourlyTokenValues = hasData ? (snapshot.hourlyTokens ?? []) : []
-      const hourlyCostValues = hasData && Array.isArray(snapshot.hourlyCosts) ? snapshot.hourlyCosts : []
+      const hourlyTokenValues = hasTodayData ? (snapshot.hourlyTokens ?? []) : []
+      const hourlyCostValues = hasTodayData && Array.isArray(snapshot.hourlyCosts) ? snapshot.hourlyCosts : []
       let splitPeakTokens = 0
       let splitOffTokens = 0
       let splitPeakCost = 0
@@ -1791,19 +2001,21 @@ window.__ModuleLoader__.load({
         else offDurationMs += 3600000
       }
       const durationText = (ms) => {
+        const hourUnit = t('relHourUnit').trim()
+        const minuteUnit = t('relMinuteUnit').trim()
         const totalMinutes = Math.max(0, Math.round(ms / 60000))
         const hours = Math.floor(totalMinutes / 60)
         const minutes = totalMinutes % 60
-        if (hours > 0) return minutes === 0 ? `${hours}h` : `${hours}h${minutes}m`
-        return `${minutes}m`
+        if (hours > 0) return minutes === 0 ? `${hours}${hourUnit}` : `${hours}${hourUnit}${minutes}${minuteUnit}`
+        return `${minutes}${minuteUnit}`
       }
-      const fullCountdown = preciseCountdown(state.remaining)
-      const compactTime = compactRemainingText(state.remaining)
+      const fullCountdown = preciseCountdown(state.remaining, t)
+      const compactTime = compactRemainingText(state.remaining, t)
       const periodLabel = peak ? t('peakState') : t('offPeakState')
       const updatedRelative = hasData && snapshot?.updatedAt ? relativeTime(snapshot.updatedAt, now, t) : null
       const statusText = error !== null
         ? `${errorText(error, t)}${snapshot?.updatedAt ? ` · ${t('lastData')} ${timeLabel(snapshot.updatedAt)}` : ''}`
-        : hasData ? null : t('loading')
+        : hasTodayData ? null : t('loading')
       const cardTitle = [statusText, t('toggleHint'), t('deepSeekScope')].filter(Boolean).join(' · ')
       const mutedColor = stale ? 'var(--dsw-alias-label-secondary)' : 'var(--dsw-alias-label-primary)'
       const priceColor = peak
@@ -1854,6 +2066,16 @@ window.__ModuleLoader__.load({
         title: refreshing ? t('refreshing') : t('refresh'),
         'aria-label': refreshing ? t('refreshing') : t('refresh'),
       }, h(RefreshIcon))
+
+      const toggleButton = h('button', {
+        type: 'button',
+        className: 'dsh-pulse-toggle',
+        'data-no-drag': true,
+        'aria-expanded': !collapsed,
+        'aria-label': t('toggleHint'),
+        title: t('toggleHint'),
+        onClick: toggleCollapsed,
+      }, collapsed ? '▸' : '▾')
 
       const periodBadge = h('span', {
         style: {
@@ -1907,7 +2129,7 @@ window.__ModuleLoader__.load({
             whiteSpace: 'nowrap',
             userSelect: 'text',
           },
-          title: hasData ? `${symbol}${costValue}` : '—',
+          title: hasTodayData ? `${symbol}${costValue}` : '—',
         }, costText),
         h('span', { style: { flex: 1 } }),
         h('span', {
@@ -2077,6 +2299,7 @@ window.__ModuleLoader__.load({
           'data-dragging': dragging ? 'true' : 'false',
           ...rootEvents,
         },
+        toggleButton,
         usageRow,
         balanceRow,
         coinElement)
@@ -2097,6 +2320,7 @@ window.__ModuleLoader__.load({
         'data-dragging': dragging ? 'true' : 'false',
         ...rootEvents,
       },
+      toggleButton,
       usageRow,
       balanceRow,
       h('div', {
@@ -2146,7 +2370,24 @@ window.__ModuleLoader__.load({
       splitBlock,
       workspaceUsage !== null ? h(WorkspaceUsage, { usage: workspaceUsage, t }) : null,
       heatmapDays !== null && heatmapDays.length > 0
-        ? h(UsageHeatmap, { days: heatmapDays, t, symbol })
+        ? h(UsageHeatmap, {
+          days: heatmapDays,
+          t,
+          symbol,
+          costUnavailable: historyCostUnavailable,
+        })
+        : null,
+      historyIssue !== null
+        ? h('div', {
+          role: 'status',
+          'aria-live': 'polite',
+          style: {
+            marginTop: 2,
+            fontSize: '0.62em',
+            color: 'var(--dsw-alias-state-warn-primary)',
+            opacity: 0.85,
+          },
+        }, `${t('expHeatmapTitle')}: ${errorText(historyIssue, t)}`)
         : null,
       h('div', {
         style: {

@@ -14,6 +14,42 @@
 
 ## 最近更新
 
+**v0.5.9 — 金额和 token 紧挨着**
+
+- 「总计 / 日均」行把金额与 token 合成一个值组；总金额更长时，日均那一层也不会在金额和 token 之间出现大空档。
+- 总计 / 日均仍共用标签列，切换时起点对齐。
+
+**v0.5.8 — 热力图指标行收紧**
+
+- 「总计 / 日均」不再用固定列宽撑出大空档，改成共享列宽的自动布局；切换时金额与 token 仍然对齐。
+
+**v0.5.7 — 回到紧凑的进度条风格**
+
+- 「今日活跃会话」去掉卡片边框、底色和内边距，恢复旧版那种紧凑的标题 + 右侧 token + 细渐变条排版。
+- 仍然按 session 拉平列出、按 token 降序，不按工作区分组。
+
+**v0.5.6 — 今日活跃会话直接列出来**
+
+- 不再按工作区聚合展示，改成把所有今天有 token 用量的 session 拉平成卡片列表，按 token 从高到低排序。
+- 每张卡片显示 session 标题、token 和比例条；不再显示工作区名称。
+
+**v0.5.5 — 显示今日活跃的 session**
+
+- 每个工作区只显示当天最后活跃的 1 个 session，并在标题旁标注「今日活跃」。
+- 候选 session 的 `lastActiveAt` 只取当天事件时间，不再使用跨日时间。
+
+**v0.5.4 — 每个工作区只看最近活跃的 session**
+
+- 「今日工作区」每个工作区只排当天最近活跃的 1 个 session，显示它的标题与 token；不再列出全部会话。
+- 工作区总量仍统计全部 session，条内仍按 session 分段，悬停色块可看对应详情。
+
+**v0.5.3 — 工作区卡片 + 一批稳定性修复**
+
+- 「今日工作区」每个工作区一张卡片：条内按 session 分段，点击卡片（或键盘 Enter / Space）展开 session 图例，标题、token 一眼可见；悬停色块仍可看详情。
+- 工作区统计修复子会话归属、跨午夜与超过 60 个会话的漏算；切账号、历史重试、跨日刷新等一批稳定性问题一并修复。
+- 修复并发刷新、卡片变高越界、错误文案、数字边界与英文单位残留；热力图支持键盘操作。
+- 路由改用 DSH WebServer 正式鉴权，不再依赖已移除的 `connection.requestRejection`。
+
 **v0.5.2 — Windows 标题栏边界修复**
 
 - 修复 Windows Desktop 下卡片被拖进窗口标题栏区域的问题：现在能正确解析 DSH 的 `calc(...)` 顶边距。
@@ -55,7 +91,7 @@
 - 精确倒计时：`距谷价 02:13:45` / `距峰价 01:02:03`。
 - **按模型分线的柔线趋势图**：横轴固定为当天 `00–24`，共用对数纵轴，每个模型一条同色柔线；底部是总量点状填充，横轴上方约 `3px` 的低带表示峰 / 谷区间；右侧显示谷价时段 Token 占比。
 - **今日峰时 / 谷时拆分**：成本、`tok` 用量、有用量时长（只统计有 Token 消耗的小时桶），以及峰 / 谷占比条。
-- **今日工作区**：按 DSH 工作区汇总当日会话 token，每个工作区一行，附比例渐变条；来自本机会话日志，包含 DSH 中所有模型。
+- **今日活跃会话**：不按工作区分组，直接列出今天有 token 用量的所有 session，按 token 从高到低排序；每行显示标题、token 和细比例条（沿用旧版紧凑风格）。来自本机会话日志，包含 DSH 中所有模型。
 - **近 14 天热力图**：14 个日格，格内 `B / M / K` 表示当日 Token 单位；颜色按峰 / 谷 Token 占比渐变，深浅表示用量；周末日期下方有细微小点；热力图上方不占标题，整行轮换显示总计 / 日均（成本与 Token），5 秒淡入淡出，点击可手动切换；悬停查看当天明细。
 - 相对更新时间（刚刚 / 分钟 / 小时 / 天）与官方用量页入口（鲸鱼按钮）。
 - **可更新提示**：检测到 GitHub 仓库有更高版本时，展开态最下方淡入一条提示，点击跳到 GitHub。
@@ -79,7 +115,6 @@
 近 14 天热力图（`B / M / K` 单位）：
 
 <img src="assets/screenshot-heatmap.png" width="420" alt="近 14 天 B/M/K 热力图">
-
 
 ## 语言
 
@@ -151,18 +186,18 @@ git pull
 - **双击卡片**：缩略 / 展开切换；卡片聚焦时也可按 `Enter` / `Space`。
 - **拖动卡片**：按住拖动，位置自动保存；窗口缩放或换显示器后会自动回到可见区域。
 - **鲸鱼按钮**：打开 DeepSeek 平台用量页。
-- 数据每 `120 秒`刷新一次；展开态底部右侧有手动刷新按钮，点击会强制跳过 Host 缓存，立即刷新余额 / 今日用量 / 近 14 天历史 / 工作区用量（刷新时图标旋转）。失败时保留上次成功数据，并在展开态底部显示错误和上次数据时间。
-- 近 14 天热力图只在展开时请求，Host 侧缓存 `10 分钟`；工作区用量 Host 侧缓存 `60 秒`。
+- 数据每 `120 秒`刷新一次；展开态底部右侧有手动刷新按钮，点击会强制跳过 Host 缓存，立即刷新余额 / 今日用量 / 近 14 天历史 / 会话用量（刷新时图标旋转）。失败时保留上次成功数据，并在展开态底部显示错误和上次数据时间。
+- 近 14 天热力图只在展开时请求，Host 侧缓存 `10 分钟`；会话用量 Host 侧缓存 `60 秒`。
 
 ---
 
 ## 隐私与安全
 
 - **令牌只存在 Host 进程内存**：Host 半边通过 `ctx.deepseekAccount.getPlatformSession()` 取得 DSH 已登录账号的平台授权，仅用于向 `platform.deepseek.com` 发起账单请求；不落盘、不进入页面、不发送到其他地址。
-- **浏览器只收到聚合数字**：余额、Token、成本、工作区显示名与工作区 token 在 Host 聚合后再返回页面，页面拿不到令牌。
-- **DSH 准入校验**：本地路由没有设为匿名，沿用 DSH 的登录准入。DSH `0.3` 系列由 `webServer` 的默认准入在调用处理器前校验 Host/Origin 和浏览器会话；旧版中由插件调用 `ctx.connection.requestRejection()` 完成同类校验，插件内还保留了 loopback Host 兜底。未通过时返回 `401` / `403`（认证暂不可用时 `503`），非只读方法返回 `405`。因此仍只支持通过 `127.0.0.1` / `localhost` 打开的 DSH 页面或本机的 DSH Desktop 窗口。
+- **浏览器只收到聚合数字**：余额、Token、成本、工作区与会话显示名、按会话拆分的 token 在 Host 聚合后再返回页面，页面拿不到令牌。
+- **DSH 登录鉴权**：四个只读路由都以 `auth: 'required'` 注册，由 DSH WebServer 校验 Host / Origin 和浏览器会话；未通过时返回 `401` / `403`，非只读方法返回 `405`。是否允许其他受信 Host 访问由 DSH 自身的 WebServer 配置决定。
 - **数据范围**：显示的是当前 DSH 登录的 DeepSeek 账号的平台账单，包含该账号下所有 API Key 的用量，不只是 DSH 自身。
-- **平台口径 / 工作区口径**：余额、今日平台消耗、趋势图、热力图只统计 DeepSeek 平台；工作区用量来自本机 DSH 会话日志，因此包含 DSH 中所有模型（含 MiniMax 等第三方 provider），可能和顶部平台数字对不上。
+- **平台口径 / 会话口径**：余额、今日平台消耗、趋势图、热力图只统计 DeepSeek 平台；会话用量来自本机 DSH 会话日志，因此包含 DSH 中所有模型（含 MiniMax 等第三方 provider），可能和顶部平台数字对不上。
 - **不依赖 Pulse 原生应用**：不读取 Pulse 的文件，不调用 Pulse 进程。
 - **版本检查**：插件加载后会读取 GitHub 上 `package.json` 的版本号，Host 侧成功缓存 6 小时；请求只包含常规 HTTP 头，不包含账号、余额或用量数据，失败时静默。
 - **无遥测**：插件不会向第三方上报行为或使用数据。
@@ -186,6 +221,7 @@ dsh-pulse-harness-plugin/
 ├── package.json         # DSH bundle 清单（dsh.bundle / dsh.client）
 ├── cordis.patch.yml     # 向 profile 插入 deepseek-pulse 行
 ├── index.js             # Host 半边：只读路由 + 平台请求 + 缓存
+├── workspace-usage.js   # 会话 → 工作区归属（含子会话的父级链）
 ├── client.js            # Web 半边：shell.overlay 浮卡
 ├── locale/              # 插件详情文案（8 种语言）
 │   ├── zh.json  en.json  ja.json  es.json
@@ -196,6 +232,9 @@ dsh-pulse-harness-plugin/
 ├── screenshots.json     # awesome / dsh-market 截图列表
 ├── .github/workflows/   # CI：node --check + 本地校验
 ├── scripts/check.mjs    # 校验 manifest / locale key / 仓库文件
+├── scripts/check-workspaces.mjs # 工作区归属回归测试
+├── scripts/check-host.mjs # Host 缓存 / 账号切换回归测试
+├── scripts/check-client.mjs # 客户端数字与时间格式回归测试
 ├── SECURITY.md          # 安全披露说明
 ├── README.md
 ├── CHANGELOG.md
@@ -212,15 +251,15 @@ DeepSeek 账号
 Host (index.js)
    ├── GET /dsh-pulse/state       → 余额 / 今日 / 按小时 / 按模型
    ├── GET /dsh-pulse/history     → 近 14 天逐日 Token 与成本
-   ├── GET /dsh-pulse/workspaces  → 当日各工作区 token
+   ├── GET /dsh-pulse/workspaces  → 当日各 session token
    └── GET /dsh-pulse/update      → 当前版本 / GitHub 最新版本
-   │  仅 loopback，只读，JSON
+   │  需 DSH 登录会话，只读，JSON
    ▼
 Client (client.js)
    └── shell.overlay 浮卡
 ```
 
-- Host 侧对今日快照缓存 `60s`（失败 `10s`），对 14 天历史缓存 `10 分钟`，对工作区用量缓存 `60s`。
+- Host 侧对今日快照缓存 `60s`（失败 `10s`），对 14 天历史缓存 `10 分钟`，对会话用量缓存 `60s`。
 - 历史数据由 14 个逐日 `amount` 请求 + 1 个区间 `cost` 请求组成，并发执行。
 - 所有本地路由都不返回令牌，响应带 `cache-control: no-store`。
 
@@ -263,8 +302,7 @@ npm run check
 ## 已知限制
 
 - Linux 与 DSH Web（浏览器）尚未验证；macOS Desktop `0.2.2-rc.5` 与 Windows 10 x64 Desktop `0.3.0-rc.4` 已验证。
-- 本地路由只接受 loopback Host；通过局域网 IP / 自定义域名打开 Harness 时浮卡不可用。
-- 近 14 天历史中某一天请求失败时，该天可能暂显示为空；等待下一次刷新即可。
+- 近 14 天历史中某一天请求失败时，该天会标记为失败并从日均中排除；约 1 分钟后自动重试，也可手动刷新。
 - 上游是平台 Web 接口，不是公开 API，接口变更可能导致插件失效。
 - 节假日表只覆盖 2026–2027；跨年后需要更新。
 - 数据是账号级汇总，无法区分 DSH 与其他客户端的用量。
@@ -295,9 +333,9 @@ npm run check
 
 峰谷固定按北京时间计算，与系统时区无关。先检查日期是否在 2026–2027 内置节假日表范围内；跨年或调休变化需要更新 `HOLIDAYS`。
 
-**显示「仅支持本机访问」？**
+**显示「无法访问 Pulse 数据」？**
 
-请用 `127.0.0.1` / `localhost` 打开 Harness；插件拒绝非 loopback 的请求。
+请刷新页面并确认仍处于已登录的 DSH 会话中；DSH WebServer 鉴权未通过时会拒绝这四个路由。
 
 **余额为什么显示成 `K / M / B`？**
 
@@ -318,7 +356,7 @@ A floating DeepSeek Pulse card for the **DeepSeek Harness** Web panel: wallet ba
 - Requires DeepSeek Harness `>=0.2.2-rc.5` (as declared in `engines.dsh`) with a signed-in DeepSeek account and access to `platform.deepseek.com`.
 - No Pulse desktop app, native code, or npm dependencies.
 - Install: clone the repo, then **DSH → Settings → Plugins → Add plugin (local directory)**, select the repo root (the folder containing `package.json`), enable **DeepSeek Pulse**, and refresh the page.
-- Data is read by the Host half through `getPlatformSession()` and stays local; the login token never reaches the page. The local routes are loopback-only read-only `GET`s.
+- Data is read by the Host half through `getPlatformSession()` and stays local; the login token never reaches the page. The local routes are read-only `GET`s gated by DSH WebServer's required authentication.
 - Verified on macOS Desktop `0.2.2-rc.5` and Windows 10 x64 Desktop `0.3.0-rc.4`; Linux and the browser-based DSH Web UI are untested.
 - Windows Desktop `v0.5.2` fixes title-bar drag clamping by resolving the `calc(...)` value of `--dsh-frame-overlay-top` to pixels.
 

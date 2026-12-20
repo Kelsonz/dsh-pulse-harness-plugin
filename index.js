@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { createWorkspaceResolver, pathTail } from './workspace-usage.js'
 
 /**
  * Host half of the DeepSeek Pulse bundle.
@@ -11,7 +12,7 @@ import { readFileSync } from 'node:fs'
  */
 
 export const name = 'deepseek-pulse'
-export const inject = ['webServer', 'connection']
+export const inject = ['webServer']
 
 // The platform API expects the official web client version header.
 const PLATFORM_CLIENT_VERSION = '1.0.0'
@@ -21,13 +22,14 @@ const UPDATE_ROUTE_PATH = '/dsh-pulse/update'
 const WORKSPACE_ROUTE_PATH = '/dsh-pulse/workspaces'
 const WORKSPACE_CACHE_MS = 60_000
 const WORKSPACE_RETRY_MS = 15_000
-const WORKSPACE_MAX_SESSIONS = 60
+const WORKSPACE_READ_CONCURRENCY = 8
 const UPDATE_SOURCE_URL = 'https://raw.githubusercontent.com/Kelsonz/dsh-pulse-harness-plugin/main/package.json'
 const UPDATE_PAGE_URL = 'https://github.com/Kelsonz/dsh-pulse-harness-plugin'
 const UPDATE_CACHE_MS = 6 * 60 * 60 * 1000
 const UPDATE_RETRY_MS = 30 * 60 * 1000
 const HISTORY_DAYS = 14
 const HISTORY_CACHE_MS = 10 * 60 * 1000
+const HISTORY_RETRY_MS = 60_000
 const TZ_OFFSET_MS = 8 * 60 * 60 * 1000 // Asia/Shanghai; the card is defined in Beijing time.
 const TZ_OFFSET_SECONDS = TZ_OFFSET_MS / 1000
 const SUCCESS_CACHE_MS = 60_000
@@ -56,11 +58,14 @@ let cachedPayload = null
 let cachedAt = 0
 let cachedTtl = 0
 let inflight = null
+let stateRequestSerial = 0
 let lastGood = null
 let lastGoodAt = 0
 let historyPayload = null
 let historyAt = 0
+let historyTtl = 0
 let historyInflight = null
+let historyRequestSerial = 0
 let cacheGeneration = 0
 let updatePayload = null
 let updateAt = 0
@@ -68,6 +73,7 @@ let updateInflight = null
 let workspacePayload = null
 let workspaceAt = 0
 let workspaceInflight = null
+let workspaceRequestSerial = 0
 
 export function apply(ctx) {
   const account = ctx.get('deepseekAccount')
@@ -82,11 +88,8 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: ROUTE_PATH,
+    auth: 'required',
     resource: async (request) => {
-      const rejection = rejectionFor(ctx, request)
-      if (rejection !== undefined) {
-        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
-      }
       const method = (request.method || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
         return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
@@ -103,11 +106,8 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: HISTORY_ROUTE_PATH,
+    auth: 'required',
     resource: async (request) => {
-      const rejection = rejectionFor(ctx, request)
-      if (rejection !== undefined) {
-        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
-      }
       const method = (request.method || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
         return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
@@ -124,11 +124,8 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: UPDATE_ROUTE_PATH,
+    auth: 'required',
     resource: async (request) => {
-      const rejection = rejectionFor(ctx, request)
-      if (rejection !== undefined) {
-        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
-      }
       const method = (request.method || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
         return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
@@ -145,11 +142,8 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: WORKSPACE_ROUTE_PATH,
+    auth: 'required',
     resource: async (request) => {
-      const rejection = rejectionFor(ctx, request)
-      if (rejection !== undefined) {
-        return json({ ok: false, error: { code: rejection === 401 ? 'unauthorized' : 'forbidden' } }, rejection)
-      }
       const method = (request.method || 'GET').toUpperCase()
       if (method !== 'GET' && method !== 'HEAD') {
         return json({ ok: false, error: { code: 'method-not-allowed' } }, 405)
@@ -175,119 +169,148 @@ function beijingDateKey(nowMs) {
 
 async function workspaceUsageFor(ctx, force = false) {
   const now = Date.now()
-  const ttl = workspacePayload?.ok ? WORKSPACE_CACHE_MS : WORKSPACE_RETRY_MS
+  const ttl = workspacePayload?.ok === true && workspacePayload.unavailable !== true
+    ? WORKSPACE_CACHE_MS
+    : WORKSPACE_RETRY_MS
+  if (!force && workspaceInflight !== null) return workspaceInflight
   if (!force && workspacePayload !== null && now - workspaceAt < ttl) return workspacePayload
-  if (workspaceInflight !== null) return workspaceInflight
+  const requestId = ++workspaceRequestSerial
   workspaceInflight = (async () => {
     const controller = ctx.get('sessionController')
     const query = ctx.get('sessionQuery')
     const registry = ctx.get('workspaceRegistry')
-    if (typeof controller?.list !== 'function'
-      || typeof query?.readSession !== 'function'
-      || typeof registry?.list !== 'function') {
-      workspacePayload = {
-        ok: true,
-        unavailable: true,
-        dayKey: beijingDateKey(now),
-        workspaces: [],
-        totalTokens: 0,
-      }
-      workspaceAt = Date.now()
-      return workspacePayload
-    }
     try {
+      if (typeof controller?.list !== 'function'
+        || typeof query?.readSession !== 'function'
+        || typeof registry?.list !== 'function') {
+        const payload = {
+          ok: true,
+          unavailable: true,
+          dayKey: beijingDateKey(now),
+          workspaces: [],
+          totalTokens: 0,
+        }
+        if (requestId === workspaceRequestSerial) {
+          workspacePayload = payload
+          workspaceAt = Date.now()
+        }
+        return payload
+      }
       const dayStart = beijingDayStart(now)
       const dayKey = beijingDateKey(now)
       const workspaces = array(registry.list())
-      const workspaceById = new Map()
-      const sessionWorkspace = new Map()
-      for (const workspace of workspaces) {
-        const id = String(workspace?.id ?? '')
-        if (id === '') continue
-        workspaceById.set(id, {
-          id,
-          title: typeof workspace.title === 'string' && workspace.title.trim() !== ''
-            ? workspace.title.trim()
-            : pathTail(workspace.path),
-        })
-        for (const sessionId of array(workspace.sessionIds)) {
-          sessionWorkspace.set(String(sessionId), id)
-        }
-      }
       const listed = await controller.list({}, AbortSignal.timeout(8000))
-      const sessions = array(listed?.items)
+      const listedSessions = array(listed?.items)
+      const workspaceFor = createWorkspaceResolver(workspaces, listedSessions)
+      const sessions = listedSessions
         .filter(item => item !== null
           && typeof item === 'object'
           && typeof item.sessionId === 'string'
-          && Number(item.updatedAt) >= dayStart)
+          && item.blank !== true)
         .sort((left, right) => (Number(right.updatedAt) || 0) - (Number(left.updatedAt) || 0))
-        .slice(0, WORKSPACE_MAX_SESSIONS)
 
       const buckets = new Map()
-      await Promise.all(sessions.map(async (summary) => {
-        try {
-          const snapshot = await query.readSession(summary.sessionId)
-          const inherited = Number(snapshot?.inheritedEventCount) || 0
-          let tokens = 0
-          for (const event of array(snapshot?.events)) {
-            if (event?.type !== 'assistant/message') continue
-            if ((Number(event.time) || 0) < dayStart) continue
-            if ((Number(event.seq) || 0) < inherited) continue
-            const usage = event.data?.usage
-            let total = Number(usage?.totalTokens)
-            if (!Number.isFinite(total)) {
-              total = (Number(usage?.inputTokens) || 0) + (Number(usage?.outputTokens) || 0)
+      for (let start = 0; start < sessions.length; start += WORKSPACE_READ_CONCURRENCY) {
+        const batch = sessions.slice(start, start + WORKSPACE_READ_CONCURRENCY)
+        await Promise.all(batch.map(async (summary) => {
+          try {
+            const snapshot = await query.readSession(summary.sessionId)
+            const inherited = Number(snapshot?.inheritedEventCount) || 0
+            let tokens = 0
+            let title = ''
+            let descriptorLabel = ''
+            let lastActiveAt = 0
+            for (const event of array(snapshot?.events)) {
+              if ((Number(event.seq) || 0) < inherited) continue
+              const eventTime = Number(event.time)
+              if (Number.isFinite(eventTime) && eventTime >= dayStart && eventTime > lastActiveAt) {
+                lastActiveAt = eventTime
+              }
+              if (event?.type === 'session/title') {
+                const value = typeof event.data?.title === 'string' ? event.data.title.trim() : ''
+                if (value !== '') title = value
+                continue
+              }
+              if (event?.type === 'subagent/descriptor') {
+                const value = typeof event.data?.label === 'string' ? event.data.label.trim() : ''
+                if (value !== '') descriptorLabel = value
+                continue
+              }
+              if (event?.type !== 'assistant/message') continue
+              if ((Number(event.time) || 0) < dayStart) continue
+              const usage = event.data?.usage
+              let total = Number(usage?.totalTokens)
+              if (!Number.isFinite(total)) {
+                total = (Number(usage?.inputTokens) || 0) + (Number(usage?.outputTokens) || 0)
+              }
+              if (Number.isFinite(total) && total > 0) tokens += total
             }
-            if (Number.isFinite(total) && total > 0) tokens += total
+            if (tokens <= 0) return
+            const workspace = workspaceFor(summary)
+            const key = workspace?.id ?? `cwd:${summary.cwd ?? ''}`
+            const current = buckets.get(key) ?? {
+              id: workspace?.id ?? key,
+              title: workspace?.title ?? pathTail(summary.cwd) ?? 'Workspace',
+              tokens: 0,
+              sessions: new Map(),
+            }
+            current.tokens += tokens
+            const sessionTitle = summary.origin === 'subagent'
+              ? (descriptorLabel || title)
+              : (title || descriptorLabel)
+            const session = current.sessions.get(summary.sessionId) ?? {
+              id: summary.sessionId,
+              title: sessionTitle || summary.sessionId,
+              tokens: 0,
+              lastActiveAt,
+            }
+            session.tokens += tokens
+            current.sessions.set(summary.sessionId, session)
+            buckets.set(key, current)
+          } catch {
+            // A single unreadable session must not hide the rest.
           }
-          if (tokens <= 0) return
-          const workspaceId = sessionWorkspace.get(summary.sessionId)
-          const workspace = workspaceById.get(workspaceId)
-          const key = workspace?.id ?? `cwd:${summary.cwd ?? ''}`
-          const current = buckets.get(key) ?? {
-            id: workspace?.id ?? key,
-            title: workspace?.title ?? pathTail(summary.cwd) ?? 'Workspace',
-            tokens: 0,
-          }
-          current.tokens += tokens
-          buckets.set(key, current)
-        } catch {
-          // A single unreadable session must not hide the rest.
-        }
-      }))
+        }))
+      }
 
       const result = [...buckets.values()]
         .filter(item => item.tokens > 0)
         .sort((left, right) => right.tokens - left.tokens)
-      workspacePayload = {
+        .map(item => ({
+          id: item.id,
+          title: item.title,
+          tokens: item.tokens,
+          sessions: [...item.sessions.values()].sort((left, right) => right.tokens - left.tokens),
+        }))
+      const payload = {
         ok: true,
         dayKey,
         workspaces: result,
         totalTokens: result.reduce((sum, item) => sum + item.tokens, 0),
       }
-      workspaceAt = Date.now()
-      return workspacePayload
+      if (requestId === workspaceRequestSerial) {
+        workspacePayload = payload
+        workspaceAt = Date.now()
+      }
+      return payload
     } catch {
-      workspacePayload = {
+      const payload = {
         ok: false,
         error: { code: 'server' },
         dayKey: beijingDateKey(now),
         workspaces: [],
         totalTokens: 0,
       }
-      workspaceAt = Date.now()
-      return workspacePayload
-    } finally {
-      workspaceInflight = null
+      if (requestId === workspaceRequestSerial) {
+        workspacePayload = payload
+        workspaceAt = Date.now()
+      }
+      return payload
     }
-  })()
+  })().finally(() => {
+    if (requestId === workspaceRequestSerial) workspaceInflight = null
+  })
   return workspaceInflight
-}
-
-function pathTail(value) {
-  if (typeof value !== 'string' || value.trim() === '') return undefined
-  const parts = value.replace(/[\\/]+$/, '').split(/[\\/]/)
-  return parts[parts.length - 1] || undefined
 }
 
 async function updateFor(force = false) {
@@ -340,23 +363,6 @@ function compareVersions(left, right) {
   return 0
 }
 
-function rejectionFor(ctx, request) {
-  // DSH's Connection service applies the Host/Origin fence and browser auth.
-  const rejection = ctx.connection?.requestRejection?.(request)
-  if (rejection !== undefined) return rejection
-  return isAdmitted(request) ? undefined : 403
-}
-
-function isAdmitted(request) {
-  const host = request.headers.get('host')
-  if (host === null) return false
-  const value = host.trim().toLowerCase()
-  const hostname = value.startsWith('[')
-    ? value.slice(0, value.indexOf(']') + 1)
-    : value.split(':')[0]
-  return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]'
-}
-
 async function consumeAccountUpdates(account, signal) {
   try {
     for await (const update of account.watch(signal)) {
@@ -377,26 +383,29 @@ function invalidate() {
   lastGoodAt = 0
   historyPayload = null
   historyAt = 0
+  historyTtl = 0
   inflight = null
   historyInflight = null
 }
 
 async function stateFor(ctx, force = false) {
   const now = Date.now()
+  if (!force && inflight !== null) return inflight
   if (!force && cachedPayload !== null && now - cachedAt < cachedTtl) return cachedPayload
-  if (inflight !== null) return inflight
   const generation = cacheGeneration
-  inflight = build(ctx)
+  const requestId = ++stateRequestSerial
+  inflight = build(ctx, generation)
     .then((payload) => {
-      if (generation === cacheGeneration) {
-        cachedPayload = payload
+      const versioned = { ...payload, accountVersion: generation }
+      if (requestId === stateRequestSerial && generation === cacheGeneration) {
+        cachedPayload = versioned
         cachedAt = Date.now()
         cachedTtl = payload.ok ? SUCCESS_CACHE_MS : FAILURE_CACHE_MS
       }
-      return payload
+      return versioned
     })
     .finally(() => {
-      if (generation === cacheGeneration) inflight = null
+      if (requestId === stateRequestSerial) inflight = null
     })
   return inflight
 }
@@ -415,18 +424,20 @@ async function platformSession(ctx) {
   }
 }
 
-async function build(ctx) {
+async function build(ctx, generation) {
   const { session, error } = await platformSession(ctx)
-  if (error !== undefined) return failure(error)
+  if (error !== undefined) return failure(error, generation)
 
   try {
     const data = await readPlatform(session)
-    lastGood = data
-    lastGoodAt = Date.now()
+    if (generation === cacheGeneration) {
+      lastGood = data
+      lastGoodAt = Date.now()
+    }
     return { ok: true, data, updatedAt: Date.now() }
   } catch (error) {
     const code = error instanceof PlatformError ? error.code : 'server'
-    return failure(code)
+    return failure(code, generation)
   }
 }
 
@@ -440,7 +451,10 @@ function staleData() {
   return lastGood
 }
 
-function failure(code) {
+function failure(code, generation = cacheGeneration) {
+  if (generation !== cacheGeneration) {
+    return { ok: false, error: { code }, stale: null, updatedAt: null }
+  }
   return {
     ok: false,
     error: { code },
@@ -451,19 +465,21 @@ function failure(code) {
 
 async function historyFor(ctx, force = false) {
   const now = Date.now()
-  if (!force && historyPayload !== null && now - historyAt < HISTORY_CACHE_MS) return historyPayload
-  if (historyInflight !== null) return historyInflight
+  if (!force && historyInflight !== null) return historyInflight
+  if (!force && historyPayload !== null && now - historyAt < historyTtl) return historyPayload
   const generation = cacheGeneration
+  const requestId = ++historyRequestSerial
   historyInflight = buildHistory(ctx)
     .then((payload) => {
-      if (generation === cacheGeneration) {
+      if (requestId === historyRequestSerial && generation === cacheGeneration) {
         historyPayload = payload
         historyAt = Date.now()
+        historyTtl = payload.ok && payload.partial !== true ? HISTORY_CACHE_MS : HISTORY_RETRY_MS
       }
       return payload
     })
     .finally(() => {
-      if (generation === cacheGeneration) historyInflight = null
+      if (requestId === historyRequestSerial) historyInflight = null
     })
   return historyInflight
 }
@@ -491,11 +507,14 @@ async function buildHistory(ctx) {
     usageQuery(slot.start, slot.end),
     headers,
   )))
-  if (results.every(result => result.status === 'rejected')) {
-    return { ok: false, error: { code: 'network' }, days: [] }
+  const rejected = results.filter(result => result.status === 'rejected')
+  if (rejected.length === results.length) {
+    const reason = rejected[0]?.reason
+    const code = reason instanceof PlatformError ? reason.code : 'network'
+    return { ok: false, error: { code }, days: [] }
   }
 
-  const failedDays = results.filter(result => result.status === 'rejected').length
+  const failedDays = rejected.length
   const days = slots.map((slot, index) => {
     const hourlyTokens = new Array(24).fill(0)
     let tokens = 0
@@ -516,10 +535,17 @@ async function buildHistory(ctx) {
         }
       }
     }
-    return { dayKey: slot.key, tokens, cost: 0, hourlyTokens }
+    return {
+      dayKey: slot.key,
+      tokens,
+      cost: 0,
+      hourlyTokens,
+      failed: result.status === 'rejected',
+    }
   })
 
   // Daily cost is optional: a failed cost read keeps zero-cost tiles.
+  let costError = null
   try {
     const costPayload = await callPlatform(
       session.origin,
@@ -541,14 +567,20 @@ async function buildHistory(ctx) {
         }
       }
     }
-  } catch {
+  } catch (error) {
+    costError = error instanceof PlatformError ? error.code : 'network'
     // Keep the heatmap usable when only the cost endpoint is unavailable.
   }
   for (const day of days) day.cost = round6(day.cost)
+  const partialError = failedDays > 0
+    ? (rejected[0].reason instanceof PlatformError ? rejected[0].reason.code : 'network')
+    : costError
   return {
     ok: true,
     days,
-    partial: failedDays > 0,
+    partial: partialError !== null,
+    partialError,
+    costUnavailable: costError !== null,
     updatedAt: Date.now(),
   }
 }
@@ -715,6 +747,7 @@ function aggregate(summary, amount, cost, now) {
 
   return {
     currency,
+    dayKey: todayKey,
     balance: round6(toppedUp + granted),
     toppedUp: round6(toppedUp),
     granted: round6(granted),
