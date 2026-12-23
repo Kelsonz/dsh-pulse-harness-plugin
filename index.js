@@ -39,13 +39,15 @@ const REQUEST_TIMEOUT_MS = 15_000
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
   + 'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
 
-const LOCAL_VERSION = (() => {
+const LOCAL_PACKAGE = (() => {
   try {
-    return JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+    const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+    return { name: typeof pkg.name === 'string' ? pkg.name : '@local/dsh-pulse', version: pkg.version }
   } catch {
-    return '0.0.0'
+    return { name: '@local/dsh-pulse', version: '0.0.0' }
   }
 })()
+const LOCAL_VERSION = LOCAL_PACKAGE.version
 
 class PlatformError extends Error {
   constructor(code) {
@@ -132,7 +134,7 @@ export function apply(ctx) {
       }
       try {
         const force = new URL(request.url).searchParams.get('refresh') === '1'
-        return json(await updateFor(force), 200)
+        return json(await updateFor(ctx, force), 200)
       } catch {
         return json({ ok: false, error: { code: 'network' }, current: LOCAL_VERSION }, 200)
       }
@@ -313,7 +315,7 @@ async function workspaceUsageFor(ctx, force = false) {
   return workspaceInflight
 }
 
-async function updateFor(force = false) {
+async function updateFor(ctx, force = false) {
   const now = Date.now()
   const ttl = updatePayload?.ok ? UPDATE_CACHE_MS : UPDATE_RETRY_MS
   if (!force && updatePayload !== null && now - updateAt < ttl) return updatePayload
@@ -328,12 +330,14 @@ async function updateFor(force = false) {
       const remote = await response.json()
       const latest = typeof remote?.version === 'string' ? remote.version.trim() : ''
       if (!/^\d+\.\d+\.\d+/.test(latest)) throw new Error('invalid remote version')
+      const installKind = await installKindFor(ctx)
       updatePayload = {
         ok: true,
         current: LOCAL_VERSION,
         latest,
         updateAvailable: compareVersions(latest, LOCAL_VERSION) > 0,
-        url: UPDATE_PAGE_URL,
+        installKind,
+        url: `${UPDATE_PAGE_URL}/releases/tag/v${latest}`,
       }
       updateAt = Date.now()
       return updatePayload
@@ -350,6 +354,23 @@ async function updateFor(force = false) {
     }
   })()
   return updateInflight
+}
+
+async function installKindFor(ctx) {
+  try {
+    const manager = ctx.get('pluginManager')
+    if (typeof manager?.listBundles !== 'function') return 'unknown'
+    const bundles = array(await manager.listBundles())
+    const own = bundles.find(bundle => bundle?.name === LOCAL_PACKAGE.name)
+    if (own === undefined) return 'unknown'
+    const source = String(own.source ?? '')
+    if (source.startsWith('link:') || source.startsWith('file:')) return 'local'
+    if (own.update === 'registry' || own.update === 'git') return own.update
+    if (source.startsWith('github:') || source.startsWith('https://') || source.startsWith('http://')) return 'git'
+  } catch {
+    // Install source is cosmetic; an unavailable manager must not break the check.
+  }
+  return 'unknown'
 }
 
 function compareVersions(left, right) {

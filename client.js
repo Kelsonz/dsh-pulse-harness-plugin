@@ -64,7 +64,8 @@ window.__ModuleLoader__.load({
       expNoModels: '暂无模型调用数据',
       expUpdated: '更新于',
       updateAvailable: "发现新版本",
-      updateOpen: "在 GitHub 查看",
+      updateOpen: "查看更新内容",
+      updateLocalHint: "本地开发版 · git pull",
       relUnder1: '不到1秒',
       rel5s: '5秒',
       rel30s: '30秒',
@@ -115,7 +116,8 @@ window.__ModuleLoader__.load({
       expNoModels: 'No model calls yet',
       expUpdated: 'Updated',
       updateAvailable: "Update available",
-      updateOpen: "View on GitHub",
+      updateOpen: "View release notes",
+      updateLocalHint: "local dev · git pull",
       relUnder1: '<1s',
       rel5s: '5s',
       rel30s: '30s',
@@ -166,7 +168,8 @@ window.__ModuleLoader__.load({
       expNoModels: "モデル呼び出しデータはありません",
       expUpdated: "更新",
       updateAvailable: "新しいバージョンがあります",
-      updateOpen: "GitHub で見る",
+      updateOpen: "更新内容を見る",
+      updateLocalHint: "ローカル開発版 · git pull",
       relUnder1: "1秒未満",
       rel5s: "5秒",
       rel30s: "30秒",
@@ -217,7 +220,8 @@ window.__ModuleLoader__.load({
       expNoModels: "Aún no hay llamadas a modelos",
       expUpdated: "Actualizado",
       updateAvailable: "Actualización disponible",
-      updateOpen: "Ver en GitHub",
+      updateOpen: "Ver notas de la versión",
+      updateLocalHint: "versión local · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -268,7 +272,8 @@ window.__ModuleLoader__.load({
       expNoModels: "Aucun appel de modèle pour l'instant",
       expUpdated: "Mis à jour",
       updateAvailable: "Mise à jour disponible",
-      updateOpen: "Voir sur GitHub",
+      updateOpen: "Voir les notes de version",
+      updateLocalHint: "version locale · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -319,7 +324,8 @@ window.__ModuleLoader__.load({
       expNoModels: "Noch keine Modellaufrufe",
       expUpdated: "Aktualisiert",
       updateAvailable: "Update verfügbar",
-      updateOpen: "Auf GitHub ansehen",
+      updateOpen: "Versionshinweise ansehen",
+      updateLocalHint: "lokale Version · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -370,7 +376,8 @@ window.__ModuleLoader__.load({
       expNoModels: "Вызовов моделей пока нет",
       expUpdated: "Обновлено",
       updateAvailable: "Доступно обновление",
-      updateOpen: "Открыть на GitHub",
+      updateOpen: "Открыть примечания к выпуску",
+      updateLocalHint: "локальная версия · git pull",
       relUnder1: "<1 с",
       rel5s: "5 с",
       rel30s: "30 с",
@@ -421,7 +428,8 @@ window.__ModuleLoader__.load({
       expNoModels: "Ainda não há chamadas de modelo",
       expUpdated: "Atualizado",
       updateAvailable: "Atualização disponível",
-      updateOpen: "Ver no GitHub",
+      updateOpen: "Ver notas da versão",
+      updateLocalHint: "versão local · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -561,6 +569,8 @@ window.__ModuleLoader__.load({
         align-items: center;
         justify-content: center;
         gap: 5px;
+        flex-wrap: wrap;
+        text-align: center;
         margin-top: 6px;
         padding: 4px 6px;
         border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
@@ -2476,7 +2486,7 @@ window.__ModuleLoader__.load({
         },
         h('span', { className: 'dsh-pulse-update-dot', 'aria-hidden': true }),
         h(UpdateIcon),
-        h('span', null, `${t('updateAvailable')} v${updateInfo.latest}`))
+        h('span', null, `${t('updateAvailable')} v${updateInfo.latest}${updateInfo.installKind === 'local' ? ` · ${t('updateLocalHint')}` : ''}`))
         : null,
       coinElement)
     }
