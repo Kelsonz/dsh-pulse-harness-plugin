@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.12 — 2026-12-23
+
+### Removed
+
+- 移除版本更新提示、Host 更新检查路由及相关文案；插件不再请求 GitHub 的 `package.json`。
+
 ## 0.5.11 — 2026-12-23
 
 ### Changed

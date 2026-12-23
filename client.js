@@ -17,11 +17,9 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-pulse'
     const STATE_URL = '/dsh-pulse/state'
     const HISTORY_URL = '/dsh-pulse/history'
-    const UPDATE_URL = '/dsh-pulse/update'
     const WORKSPACE_URL = '/dsh-pulse/workspaces'
     const HISTORY_REFRESH_MS = 10 * 60 * 1000
     const HISTORY_RETRY_MS = 60 * 1000
-    const UPDATE_REFRESH_MS = 30 * 60 * 1000
     const REFRESH_MS = 120000
     const FETCH_TIMEOUT_MS = 20000
     const SESSION_LIST_MAX_VISIBLE = 5
@@ -63,9 +61,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "今日暂无活跃会话",
       expNoModels: '暂无模型调用数据',
       expUpdated: '更新于',
-      updateAvailable: "发现新版本",
-      updateOpen: "查看更新内容",
-      updateLocalHint: "本地开发版 · git pull",
       relUnder1: '不到1秒',
       rel5s: '5秒',
       rel30s: '30秒',
@@ -115,9 +110,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "No active sessions today",
       expNoModels: 'No model calls yet',
       expUpdated: 'Updated',
-      updateAvailable: "Update available",
-      updateOpen: "View release notes",
-      updateLocalHint: "local dev · git pull",
       relUnder1: '<1s',
       rel5s: '5s',
       rel30s: '30s',
@@ -167,9 +159,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "今日のアクティブセッションはありません",
       expNoModels: "モデル呼び出しデータはありません",
       expUpdated: "更新",
-      updateAvailable: "新しいバージョンがあります",
-      updateOpen: "更新内容を見る",
-      updateLocalHint: "ローカル開発版 · git pull",
       relUnder1: "1秒未満",
       rel5s: "5秒",
       rel30s: "30秒",
@@ -219,9 +208,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "No hay sesiones activas hoy",
       expNoModels: "Aún no hay llamadas a modelos",
       expUpdated: "Actualizado",
-      updateAvailable: "Actualización disponible",
-      updateOpen: "Ver notas de la versión",
-      updateLocalHint: "versión local · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -271,9 +257,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "Aucune session active aujourd’hui",
       expNoModels: "Aucun appel de modèle pour l'instant",
       expUpdated: "Mis à jour",
-      updateAvailable: "Mise à jour disponible",
-      updateOpen: "Voir les notes de version",
-      updateLocalHint: "version locale · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -323,9 +306,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "Heute keine aktiven Sitzungen",
       expNoModels: "Noch keine Modellaufrufe",
       expUpdated: "Aktualisiert",
-      updateAvailable: "Update verfügbar",
-      updateOpen: "Versionshinweise ansehen",
-      updateLocalHint: "lokale Version · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -375,9 +355,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "Сегодня нет активных сессий",
       expNoModels: "Вызовов моделей пока нет",
       expUpdated: "Обновлено",
-      updateAvailable: "Доступно обновление",
-      updateOpen: "Открыть примечания к выпуску",
-      updateLocalHint: "локальная версия · git pull",
       relUnder1: "<1 с",
       rel5s: "5 с",
       rel30s: "30 с",
@@ -427,9 +404,6 @@ window.__ModuleLoader__.load({
       workspaceUsageEmpty: "Nenhuma sessão ativa hoje",
       expNoModels: "Ainda não há chamadas de modelo",
       expUpdated: "Atualizado",
-      updateAvailable: "Atualização disponível",
-      updateOpen: "Ver notas da versão",
-      updateLocalHint: "versão local · git pull",
       relUnder1: "<1 s",
       rel5s: "5 s",
       rel30s: "30 s",
@@ -563,43 +537,6 @@ window.__ModuleLoader__.load({
       .dsh-pulse-session-scroll:focus-visible {
         outline: 2px solid var(--dsw-alias-brand-primary);
         outline-offset: 2px;
-      }
-      .dsh-pulse-update {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-        flex-wrap: wrap;
-        text-align: center;
-        margin-top: 6px;
-        padding: 4px 6px;
-        border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 30%, transparent);
-        border-radius: 6px;
-        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
-        color: var(--dsw-alias-brand-primary);
-        font-size: .64em;
-        font-weight: 600;
-        text-decoration: none;
-        animation: dsh-pulse-update-in .5s ease both;
-      }
-      .dsh-pulse-update:hover {
-        background: color-mix(in srgb, var(--dsw-alias-brand-primary) 15%, transparent);
-      }
-      .dsh-pulse-update:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-      .dsh-pulse-update-dot {
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: currentColor;
-        animation: dsh-pulse-update-pulse 1.8s ease-in-out infinite;
-      }
-      @keyframes dsh-pulse-update-in {
-        from { opacity: 0; transform: translateY(4px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-      @keyframes dsh-pulse-update-pulse {
-        0%, 100% { opacity: .35; transform: scale(.85); }
-        50% { opacity: 1; transform: scale(1.15); }
       }
       .dsh-pulse-coin {
         position: absolute;
@@ -953,18 +890,6 @@ window.__ModuleLoader__.load({
           d: 'M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
           fill: 'currentColor',
           stroke: 'none',
-        }))
-    }
-
-    function UpdateIcon() {
-      return h('svg', { width: 11, height: 11, viewBox: '0 0 16 16', 'aria-hidden': true },
-        h('path', {
-          d: 'M8 12.5V4.2M4.5 7.7 8 4.2l3.5 3.5',
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 1.7,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
         }))
     }
 
@@ -1541,7 +1466,6 @@ window.__ModuleLoader__.load({
       const [historyIssue, setHistoryIssue] = React.useState(null)
       const [historyCostUnavailable, setHistoryCostUnavailable] = React.useState(false)
       const [error, setError] = React.useState(null)
-      const [updateInfo, setUpdateInfo] = React.useState(null)
       const [workspaceUsage, setWorkspaceUsage] = React.useState(null)
       const [now, setNow] = React.useState(() => Date.now())
       const [collapsed, setCollapsed] = React.useState(() => readStored(STORAGE_COLLAPSED, true) === true)
@@ -1556,7 +1480,7 @@ window.__ModuleLoader__.load({
       const positionRef = React.useRef(position)
       const dragRef = React.useRef(null)
       const lastTapRef = React.useRef(null)
-      const refreshRef = React.useRef({ state: null, history: null, workspaces: null, update: null })
+      const refreshRef = React.useRef({ state: null, history: null, workspaces: null })
       const [refreshing, setRefreshing] = React.useState(false)
       const [balanceBump, setBalanceBump] = React.useState(0)
       const lastBalanceRef = React.useRef(null)
@@ -1588,43 +1512,6 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => { positionRef.current = position }, [position])
 
-      React.useEffect(() => {
-        let cancelled = false
-        const check = async () => {
-          try {
-            const response = await fetch(UPDATE_URL, {
-              cache: 'no-store',
-              headers: { accept: 'application/json' },
-              signal: AbortSignal.timeout(10000),
-            })
-            if (!response.ok) return
-            const body = await response.json()
-            if (!cancelled && body?.ok && body.updateAvailable) {
-              setUpdateInfo({
-                current: body.current,
-                latest: body.latest,
-                url: body.url,
-              })
-            }
-          } catch {
-            // Version checks are best-effort and stay silent.
-          }
-        }
-        const firstTimer = window.setTimeout(() => { void check() }, 2500)
-        const timer = window.setInterval(() => { void check() }, UPDATE_REFRESH_MS)
-        const onVisible = () => {
-          if (document.visibilityState === 'visible') void check()
-        }
-        refreshRef.current.update = () => check()
-        document.addEventListener('visibilitychange', onVisible)
-        return () => {
-          cancelled = true
-          window.clearTimeout(firstTimer)
-          window.clearInterval(timer)
-          document.removeEventListener('visibilitychange', onVisible)
-          refreshRef.current.update = null
-        }
-      }, [])
 
         React.useEffect(() => {
         const current = snapshot?.balance
@@ -1861,7 +1748,6 @@ window.__ModuleLoader__.load({
         if (typeof actions.state === 'function') tasks.push(actions.state())
         if (!collapsed && typeof actions.history === 'function') tasks.push(actions.history())
         if (!collapsed && typeof actions.workspaces === 'function') tasks.push(actions.workspaces())
-        if (typeof actions.update === 'function') void actions.update()
         if (tasks.length === 0) return
         setRefreshing(true)
         setNow(Date.now())
@@ -2473,20 +2359,6 @@ window.__ModuleLoader__.load({
             opacity: 0.9,
           },
         }, errorText(error, t))
-        : null,
-      updateInfo !== null
-        ? h('a', {
-          className: 'dsh-pulse-update',
-          href: updateInfo.url,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          'data-no-drag': true,
-          title: `${t('updateOpen')}: ${updateInfo.current} → ${updateInfo.latest}`,
-          'aria-label': `${t('updateAvailable')} v${updateInfo.latest}`,
-        },
-        h('span', { className: 'dsh-pulse-update-dot', 'aria-hidden': true }),
-        h(UpdateIcon),
-        h('span', null, `${t('updateAvailable')} v${updateInfo.latest}${updateInfo.installKind === 'local' ? ` · ${t('updateLocalHint')}` : ''}`))
         : null,
       coinElement)
     }

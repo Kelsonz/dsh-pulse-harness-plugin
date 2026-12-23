@@ -14,6 +14,12 @@
 
 ## 最近更新
 
+**v0.5.12 — 版本更新提示下线**
+
+- 展开卡片底部不再冒「发现新版本」；更新这活交回 DSH 插件管理器 / dshmarket / 仓库本身。
+- 顺带去掉了版本检查请求，卡片不会再为了看看有没有新版去读 GitHub。
+- 少一条提示，少一次纠结。
+
 **v0.5.11 — 更新提示不再乱跳**
 
 - 发现新版本后点击提示，不再跳 GitHub 仓库首页，而是直接打开对应版本的 Release notes，先看更新内容。
@@ -104,7 +110,6 @@
 - **今日活跃会话**：不按工作区分组，直接列出今天有 token 用量的所有 session，按 token 从高到低排序；每行显示标题、token 和细比例条（沿用旧版紧凑风格）。列表最多显示 5 行，超出后可在区域内滚动；标题旁显示 session 总数。来自本机会话日志，包含 DSH 中所有模型。
 - **近 14 天热力图**：14 个日格，格内 `B / M / K` 表示当日 Token 单位；颜色按峰 / 谷 Token 占比渐变，深浅表示用量；周末日期下方有细微小点；热力图上方不占标题，整行轮换显示总计 / 日均（成本与 Token），5 秒淡入淡出，点击可手动切换；悬停查看当天明细。
 - 相对更新时间（刚刚 / 分钟 / 小时 / 天）与官方用量页入口（鲸鱼按钮）。
-- **可更新提示**：检测到 GitHub 仓库有更高版本时，展开态最下方淡入一条提示，点击打开对应版本的 Release notes 查看更新内容。
 
 ### 峰谷规则
 
@@ -205,11 +210,10 @@ git pull
 
 - **令牌只存在 Host 进程内存**：Host 半边通过 `ctx.deepseekAccount.getPlatformSession()` 取得 DSH 已登录账号的平台授权，仅用于向 `platform.deepseek.com` 发起账单请求；不落盘、不进入页面、不发送到其他地址。
 - **浏览器只收到聚合数字**：余额、Token、成本、工作区与会话显示名、按会话拆分的 token 在 Host 聚合后再返回页面，页面拿不到令牌。
-- **DSH 登录鉴权**：四个只读路由都以 `auth: 'required'` 注册，由 DSH WebServer 校验 Host / Origin 和浏览器会话；未通过时返回 `401` / `403`，非只读方法返回 `405`。是否允许其他受信 Host 访问由 DSH 自身的 WebServer 配置决定。
+- **DSH 登录鉴权**：三个只读路由都以 `auth: 'required'` 注册，由 DSH WebServer 校验 Host / Origin 和浏览器会话；未通过时返回 `401` / `403`，非只读方法返回 `405`。是否允许其他受信 Host 访问由 DSH 自身的 WebServer 配置决定。
 - **数据范围**：显示的是当前 DSH 登录的 DeepSeek 账号的平台账单，包含该账号下所有 API Key 的用量，不只是 DSH 自身。
 - **平台口径 / 会话口径**：余额、今日平台消耗、趋势图、热力图只统计 DeepSeek 平台；会话用量来自本机 DSH 会话日志，因此包含 DSH 中所有模型（含 MiniMax 等第三方 provider），可能和顶部平台数字对不上。
 - **不依赖 Pulse 原生应用**：不读取 Pulse 的文件，不调用 Pulse 进程。
-- **版本检查**：插件加载后会读取 GitHub 上 `package.json` 的版本号，Host 侧成功缓存 6 小时；请求只包含常规 HTTP 头，不包含账号、余额或用量数据，失败时静默。
 - **无遥测**：插件不会向第三方上报行为或使用数据。
 
 ### 上游接口
@@ -261,8 +265,7 @@ DeepSeek 账号
 Host (index.js)
    ├── GET /dsh-pulse/state       → 余额 / 今日 / 按小时 / 按模型
    ├── GET /dsh-pulse/history     → 近 14 天逐日 Token 与成本
-   ├── GET /dsh-pulse/workspaces  → 当日各 session token
-   └── GET /dsh-pulse/update      → 当前版本 / GitHub 最新版本
+   └── GET /dsh-pulse/workspaces  → 当日各 session token
    │  需 DSH 登录会话，只读，JSON
    ▼
 Client (client.js)

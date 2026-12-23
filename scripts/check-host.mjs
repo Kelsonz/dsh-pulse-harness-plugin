@@ -59,7 +59,6 @@ function platformOk(data = {}) {
     for (const path of [
       '/dsh-pulse/state',
       '/dsh-pulse/history',
-      '/dsh-pulse/update',
       '/dsh-pulse/workspaces',
     ]) {
       assert.equal(routes.get(path).auth, 'required')
